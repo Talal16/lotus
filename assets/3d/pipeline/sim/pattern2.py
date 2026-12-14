@@ -8,6 +8,9 @@ def spec(kind):
     if kind == 'polo':
         return dict(W=0.28, L=0.70, arm=0.235, sh=0.045, nw=0.072, fd=0.07, bd=0.02, shw=0.152,
                     bic=0.21, cap=0.072, sl=0.17, hemw=0.185, collar=0.075, stand=0.028)
+    if kind == 'longsleeve':   # regular tee body, long sleeve finished with a rib cuff
+        return dict(W=0.275, L=0.70, arm=0.235, sh=0.045, nw=0.085, fd=0.095, bd=0.022, shw=0.145,
+                    bic=0.205, cap=0.072, sl=0.535, hemw=0.108, cuffw=0.092, cuffh=0.065)
     return dict(W=0.305, L=0.62, arm=0.27, sh=0.035, nw=0.095, fd=0.085, bd=0.03, shw=0.19,
                 bic=0.235, cap=0.055, sl=0.50, hemw=0.145, band=0.065, bandk=0.88, cuffw=0.095, cuffh=0.07)
 
@@ -70,8 +73,9 @@ def build(kind='polo', arm_deg=50):
         extras['buttons'] = [('front', (0.0, top - 0.035)), ('front', (0.0, top - 0.08))]
     else:
         # waistband (front/back), cuffs, hood panels
-        Wb = S['W'] * S['bandk']; hb = S['band']
-        for p in ('bandF', 'bandB'):
+        HOODIE = kind == 'hoodie'
+        Wb = S.get('W', 0) * S.get('bandk', 0); hb = S.get('band', 0)
+        for p in (('bandF', 'bandB') if HOODIE else ()):
             ob_, Eb_ = rect(-Wb, Wb, -hb, 0, ['btop', 'bR', 'bbot', 'bL'])
             cc = {'btop': cf['hem'], 'bR': n(Eb_['bR']), 'bbot': cf['hem'], 'bL': n(Eb_['bR'])}
             panels[p] = (mesh_panel(ob_, Eb_, cc), ob_, Eb_); ribfull.add(p)
@@ -82,8 +86,9 @@ def build(kind='polo', arm_deg=50):
             cc = {'kt': cs['shem'], 'kR': n(Ek['kR']), 'kb': cs['shem'], 'kL': n(Ek['kR'])}
             panels[p] = (mesh_panel(ok, Ek, cc), ok, Ek); ribfull.add(p)
             classes[p] = {'kt': 'sewn', 'kR': 'sewn', 'kL': 'sewn', 'kb': 'edge'}
-        for p in ('front', 'back'): classes[p] = {'neckR': 'sewn', 'neckL': 'sewn', 'hem': 'sewn'}
+        for p in ('front', 'back'): classes[p] = {'neckR': 'sewn', 'neckL': 'sewn', 'hem': 'sewn'} if HOODIE else {'neckR': 'neck', 'neckL': 'neck'}
         for p in ('sleeveR', 'sleeveL'): classes[p] = {'shem': 'sewn'}
+    if kind == 'hoodie':
         a1, a2 = lnF, lnF + lnB
         E = {'hbF': np.array([[0, 0], [a1, 0]]), 'hbB': bez(np.array([a1, 0]), np.array([a1 + 0.04, 0]), np.array([a2 - 0.03, 0.005]), np.array([a2, 0.02])),
              'hback': bez(np.array([a2, 0.02]), np.array([a2 + 0.05, 0.16]), np.array([a2 + 0.02, 0.33]), np.array([0.13, 0.375])),
@@ -148,10 +153,11 @@ def build(kind='polo', arm_deg=50):
     if kind == 'polo':
         pass  # collar is built on the draped neckline after the simulation (make_garment.add_collar)
     else:
-        sew(g('bandF', 'btop'), g('front', 'hem'), lab='bandF'); sew(g('bandB', 'btop'), g('back', 'hem'), lab='bandB')
-        sew(g('bandF', 'bR'), g('bandB', 'bR'), lab='bandR'); sew(g('bandF', 'bL'), g('bandB', 'bL'), lab='bandL')
         for sg, cu, sl in (('R', 'cuffR', 'sleeveR'), ('L', 'cuffL', 'sleeveL')):
             sew(g(cu, 'kt'), g(sl, 'shem'), lab='cuff' + sg); sew(g(cu, 'kR'), g(cu, 'kL'), rev=True, lab='cuffseam' + sg)
+    if kind == 'hoodie':
+        sew(g('bandF', 'btop'), g('front', 'hem'), lab='bandF'); sew(g('bandB', 'btop'), g('back', 'hem'), lab='bandB')
+        sew(g('bandF', 'bR'), g('bandB', 'bR'), lab='bandR'); sew(g('bandF', 'bL'), g('bandB', 'bL'), lab='bandL')
         sew(g('hoodR', 'hbF'), g('front', 'neckR'), rev=True, lab='hoodFR'); sew(g('hoodR', 'hbB'), g('back', 'neckR'), lab='hoodBR')
         sew(g('hoodL', 'hbF'), g('front', 'neckL'), lab='hoodFL'); sew(g('hoodL', 'hbB'), g('back', 'neckL'), rev=True, lab='hoodBL')
         sew(g('hoodR', 'hback'), g('hoodL', 'hback'), lab='hoodC')

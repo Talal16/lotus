@@ -21,7 +21,7 @@ if not os.path.exists(BODY):
 
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = 24
 V, F, P, R, S, FL, M, REST = build(fit, ARM)
-HOOD = fit == 'hoodie'
+HOOD = fit == 'hoodie'; LS = fit == 'longsleeve'
 
 me = bpy.data.meshes.new('g'); me.from_pydata(V.tolist(), P.tolist(), F.tolist()); me.update()
 g = bpy.data.objects.new('lotus_garment', me); sc.collection.objects.link(g)
@@ -47,8 +47,8 @@ if HOOD:
     head.modifiers.new('col', 'COLLISION'); head.collision.thickness_outer = 0.004; head.collision.cloth_friction = 3; head.collision.damping = 0.5
     cols.append(head)
 cl = g.modifiers.new('cloth', 'CLOTH'); s = cl.settings; c = cl.collision_settings
-s.quality = 8; s.mass = 0.20 if HOOD else 0.14; s.air_damping = 2.0
-s.tension_stiffness = 20 if HOOD else 15; s.compression_stiffness = s.tension_stiffness; s.shear_stiffness = 6; s.bending_stiffness = 3.0 if HOOD else 1.5
+s.quality = 8; s.mass = 0.20 if HOOD else (0.12 if LS else 0.14); s.air_damping = 2.0
+s.tension_stiffness = 20 if HOOD else 15; s.compression_stiffness = s.tension_stiffness; s.shear_stiffness = 6; s.bending_stiffness = 3.0 if HOOD else (1.0 if LS else 1.5)
 s.tension_damping = 4; s.compression_damping = 4; s.shear_damping = 4; s.bending_damping = 0.4
 # (per-vertex bending group made the solver unstable)
 s.rest_shape_key = kf; s.use_sewing_springs = True; s.sewing_force_max = 0.0
@@ -126,7 +126,7 @@ co = taubin(co, fa, 18, fix=bd); co[bd] = taubin(co, fa, 6)[bd]
 me.vertices.foreach_set('co', co.ravel()); me.update()
 bpy.context.view_layer.objects.active = g; g.select_set(True)
 bpy.ops.object.shade_smooth()
-TH = 0.0045 if HOOD else 0.0032
+TH = 0.0045 if HOOD else (0.0028 if LS else 0.0032)
 me = g.data
 # ---- trims: buttons (polo) and drawstrings (hoodie), joined into the garment mesh with a flat UV spot
 from mathutils.bvhtree import BVHTree

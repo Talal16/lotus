@@ -21,7 +21,7 @@ def tee_spec(fit='regular'):
     S = dict(W=0.275, L=0.70, arm=0.235, sh=0.045, nw=0.085, fd=0.095, bd=0.022, shw=0.145,
              bic=0.205, cap=0.072, sl=0.15, hemw=0.18, longs=False)
     if fit == 'oversize': S.update(W=0.33, L=0.74, arm=0.27, sh=0.035, shw=0.21, bic=0.235, cap=0.06, sl=0.22, hemw=0.215)
-    if fit == 'slim': S.update(W=0.25, L=0.70, arm=0.225, bic=0.185, sl=0.13, hemw=0.165)
+    if fit == 'slim': S.update(W=0.262, L=0.71, arm=0.228, bic=0.195, sl=0.13, hemw=0.17)
     if fit == 'crop': S.update(L=0.50)
     if fit == 'longsleeve': S.update(sl=0.60, hemw=0.105, longs=True)
     return S
