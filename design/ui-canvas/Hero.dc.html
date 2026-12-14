@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ابنِ بطلك</title>
+<script src="./support.js"></script>
+<script src="./three.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800;900&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div dir="rtl" style="position:relative;width:1280px;height:820px;overflow:hidden;background:{{t.bg}};color:{{t.ink}};font-family:'IBM Plex Sans Arabic',sans-serif">
+<div aria-hidden="true" style="position:absolute;top:120px;left:0;right:0;text-align:center;font-family:Alexandria;font-weight:900;font-size:230px;line-height:1;color:transparent;-webkit-text-stroke:1.5px {{t.line}};letter-spacing:10px">HERO</div>
+<div aria-hidden="true" style="position:absolute;left:50%;bottom:168px;width:440px;height:96px;margin-left:-220px;border-radius:50%;border:2px solid {{t.accent}};opacity:.55"></div>
+<div aria-hidden="true" style="position:absolute;left:50%;bottom:184px;width:320px;height:64px;margin-left:-160px;border-radius:50%;background:{{t.accent}};opacity:.16"></div>
+
+<header style="position:absolute;top:0;left:0;right:0;height:64px;display:flex;align-items:center;gap:28px;padding:0 28px;border-bottom:1px solid {{t.line}};background:{{t.glass}}">
+<span style="font-family:Alexandria;font-weight:700;font-size:20px;letter-spacing:7px">LOTUS</span>
+<nav style="display:flex;gap:4px"><sc-for list="{{cats}}" as="c" hint-placeholder-count="4"><button onClick="{{c.pick}}" style="border:0;border-radius:8px;height:36px;padding:0 14px;font-weight:700;font-size:14px;background:{{c.bg}};color:{{c.fg}}">{{c.label}}</button></sc-for></nav>
+<div style="flex:1"></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="font-family:Alexandria;font-size:12px;font-weight:700;color:{{t.muted}}">LVL ٧</span><div style="width:120px;height:6px;border-radius:3px;background:{{t.line}}"><div style="width:68%;height:6px;border-radius:3px;background:{{t.accent}}"></div></div><span style="font-size:12px;color:{{t.muted}}">١٬٢٥٠ نقطة</span></div>
+<div role="group" aria-label="الثيم" style="display:flex;gap:2px;padding:3px;border-radius:10px;background:{{t.tile}}"><sc-for list="{{themes}}" as="th" hint-placeholder-count="3"><button onClick="{{th.pick}}" style="display:flex;align-items:center;gap:6px;border:0;border-radius:8px;height:30px;padding:0 10px;font-size:12px;font-weight:700;background:{{th.bg}};color:{{th.fg}}"><span style="width:9px;height:9px;border-radius:50%;background:{{th.dot}}"></span>{{th.name}}</button></sc-for></div>
+</header>
+
+<div style="position:absolute;top:64px;left:50%;margin-left:-300px;width:600px;height:600px">
+<dc-import name="Mannequin" w="{{ 600 }}" h="{{ 600 }}" shirt-color="{{shirt}}" form-color="{{t.form}}" accent="{{t.rim}}" spin="{{spin}}" fit="{{fitKey}}" form="{{formKey}}" view="{{view}}" zoom="{{ 1 }}" front-design="{{fD}}" back-design="{{bD}}" print-size="{{ 1 }}" hint-size="600px,600px"></dc-import>
+</div>
+<div style="position:absolute;top:84px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:3px;border-radius:10px;background:{{t.glass}};border:1px solid {{t.line}}"><sc-for list="{{views}}" as="v" hint-placeholder-count="3"><button onClick="{{v.pick}}" style="border:0;border-radius:8px;height:32px;padding:0 14px;font-weight:700;font-size:12px;background:{{v.bg}};color:{{v.fg}}">{{v.l}}</button></sc-for></div>
+
+<aside style="position:absolute;top:88px;right:28px;width:290px;display:flex;flex-direction:column;gap:8px">
+<div style="font-family:Alexandria;font-size:12px;font-weight:700;letter-spacing:2px;color:{{t.muted}}">LOADOUT · العُدّة</div>
+<sc-for list="{{slots}}" as="sl" hint-placeholder-count="5">
+<button onClick="{{sl.pick}}" style="display:flex;align-items:center;gap:12px;text-align:right;border:1px solid {{sl.bd}};border-radius:14px;padding:10px 12px;background:{{sl.bg}};color:{{t.ink}};min-height:62px">
+<span style="width:40px;height:40px;flex:none;border-radius:10px;background:{{sl.sw}};box-shadow:inset 0 0 0 1px {{t.line}};display:flex;align-items:center;justify-content:center;font-family:Alexandria;font-weight:800;font-size:12px;color:{{sl.swc}}">{{sl.mini}}</span>
+<span style="flex:1;display:flex;flex-direction:column"><span style="font-size:12px;color:{{t.muted}}">{{sl.label}}</span><span style="font-size:15px;font-weight:700">{{sl.value}}</span></span>
+<span style="font-size:11px;font-weight:800;color:{{sl.stc}}">{{sl.status}}</span>
+</button>
+</sc-for>
+</aside>
+
+<aside style="position:absolute;top:88px;left:28px;width:290px;display:flex;flex-direction:column;gap:12px">
+<div style="border:1px solid {{t.line}};border-radius:16px;padding:16px;background:{{t.glass}};display:flex;flex-direction:column;gap:12px">
+<div style="font-family:Alexandria;font-size:12px;font-weight:700;letter-spacing:2px;color:{{t.muted}}">STYLE POWER</div>
+<sc-for list="{{stats}}" as="st" hint-placeholder-count="3"><div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600"><span>{{st.l}}</span><span style="font-family:Alexandria">{{st.v}}</span></div><div style="height:6px;border-radius:3px;background:{{t.line}}"><div style="height:6px;border-radius:3px;width:{{st.w}};background:{{t.accent}}"></div></div></div></sc-for>
+</div>
+<div style="border:1px solid {{t.line}};border-radius:16px;padding:16px;background:{{t.glass}};display:flex;flex-direction:column;gap:10px">
+<div style="font-family:Alexandria;font-size:12px;font-weight:700;letter-spacing:2px;color:{{t.muted}}">ACHIEVEMENTS</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{badges}}" as="b" hint-placeholder-count="3"><span style="border:1px solid {{b.c}};color:{{b.c}};border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;opacity:{{b.o}}">{{b.l}}</span></sc-for></div>
+</div>
+<sc-if value="{{clash}}" hint-placeholder-val="{{ false }}"><div role="alert" style="border-radius:14px;padding:12px;background:#FFF3D6;color:#5A3B00;font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:8px">التصميم هيضيع على اللون ده. الأنسب: {{suggest}}<button onClick="{{applySuggest}}" style="border:0;border-radius:8px;background:#5A3B00;color:#fff;height:32px;font-weight:700">غيّر اللون</button></div></sc-if>
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px"><span style="font-size:13px;color:{{t.muted}}">الإجمالي</span><span style="font-family:Alexandria;font-size:26px;font-weight:800">{{price}} <span style="font-size:13px;color:{{t.muted}}">ج.م</span></span></div>
+<button style="height:56px;border:0;background:{{t.accent}};color:{{t.onAccent}};font-family:Alexandria;font-size:17px;font-weight:800;letter-spacing:1px;clip-path:polygon(0 0,94% 0,100% 50%,94% 100%,0 100%,6% 50%)">جاهز · اطلب</button>
+</aside>
+
+<section style="position:absolute;left:28px;right:28px;bottom:20px;height:140px;border:1px solid {{t.line}};border-radius:18px;background:{{t.glass}};padding:12px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:14px">{{stripTitle}}</span><span style="font-size:12px;color:{{t.muted}}">دوس على أي كارت عشان تلبسه</span></div>
+<div style="display:flex;gap:10px;overflow-x:auto">
+<sc-for list="{{items}}" as="it" hint-placeholder-count="9">
+<button onClick="{{it.pick}}" aria-label="{{it.name}}" style="flex:none;width:116px;height:84px;border-radius:12px;border:0;background:{{it.bg}};box-shadow:0 0 0 {{it.bw}} {{it.ring}},0 0 18px {{it.glow}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;overflow:hidden;color:{{it.c}}">
+<sc-if value="{{it.isD}}" hint-placeholder-val="{{ false }}"><dc-import name="DesignTile" d="{{it.d}}" bg="{{it.bg}}" w="{{ 108 }}" h="{{ 58 }}" hint-size="108px,58px"></dc-import></sc-if><sc-if value="{{it.notD}}" hint-placeholder-val="{{ true }}"><span style="font-family:Alexandria;font-weight:800;font-size:{{it.fs}}">{{it.name}}</span></sc-if>
+<span style="font-size:10px;font-weight:800;letter-spacing:1px;color:{{it.rc}}">{{it.rar}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["lotus","nile","street"],"default":"nile"},"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+constructor(p){super(p);this.state={th:null,cat:1,slot:0,front:6,back:-1,color:0,fit:-1,fab:-1,view:'front',spin:true};}
+lum(h){const n=parseInt(h.slice(1,7),16);const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(n>>16&255)+0.7152*f(n>>8&255)+0.0722*f(n&255);}
+ratio(a,b){const x=this.lum(a),y=this.lum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
+TH(){return {
+lotus:{name:'لوتس',dot:'#B8862F',bg:'#F3EEE5',surface:'#FFFFFF',stage:'#E9E2D6',tile:'#F7F3EC',ink:'#17140F',muted:'#6B6152',line:'#E2D8C7',accent:'#8C6420',onAccent:'#FFFFFF',form:'#F4F0EA',rim:'#FFD9A0',glass:'#FFFFFFE0'},
+nile:{name:'النيل',dot:'#5EE0D6',bg:'#0A1020',surface:'#0F182B',stage:'#0D1628',tile:'#16223A',ink:'#EEF2F8',muted:'#96A5BC',line:'#1E2A44',accent:'#5EE0D6',onAccent:'#04201D',form:'#D8DEE8',rim:'#5EE0D6',glass:'#0F182BE0'},
+street:{name:'فولت',dot:'#C6FF00',bg:'#0A0A0A',surface:'#141414',stage:'#101010',tile:'#1C1C1C',ink:'#F5F5F5',muted:'#A3A3A3',line:'#262626',accent:'#C6FF00',onAccent:'#0A0A0A',form:'#E5E5E5',rim:'#C6FF00',glass:'#141414E0'}};}
+DS(){return [{t:'مش فاضي',sub:'NOT AVAILABLE',k:'stack',c:'#F2F2F2',c2:'#C6FF00',r:'r'},{t:'القاهرة',sub:'CAIRO · EST 969',k:'badge',c:'#E8B04A',c2:'#E8B04A',r:'l'},{t:'لوتس',sub:'ELEGANCE & SIMPLICITY',k:'lotus',c:'#C9A24A',c2:'#C9A24A',r:'l'},{t:'كله هيعدي',sub:'THIS TOO SHALL PASS',k:'stack',c:'#F2F2F2',c2:'#FF6B5B',r:'c'},{t:'ابن النيل',sub:'SON OF THE NILE',k:'sunset',c:'#F2F2F2',c2:'#F5A524',r:'r'},{t:'صباح الفل',sub:'GOOD MORNING CAIRO',k:'stack',c:'#FF7AA2',c2:'#F2F2F2',r:'c'},{t:'GAME ON',sub:'يلا بينا',k:'stack',c:'#9B7BFF',c2:'#C6FF00',r:'r'},{t:'بحري',sub:'ALEXANDRIA',k:'badge',c:'#6EC6EE',c2:'#6EC6EE',r:'c'},{t:'فرعون',sub:'PHARAOH MODE',k:'sunset',c:'#E8C14A',c2:'#D23A3A',r:'l'}];}
+CS(){return [['أسود','#151515'],['أبيض','#F7F7F5'],['كحلي','#1C2A48'],['بيج','#E6D9C2'],['نبيتي','#6E1F2B'],['زيتي','#4B5A2A'],['رمادي','#9AA0A6'],['سكاي','#A9CDEB']];}
+FITS(){return [['regular','عادي','قصّة مريحة مظبوطة على الجسم',0],['oversize','أوفر سايز','واسع ونازل من الكتف — ستايل الشارع',60],['slim','سليم فيت','لازق شوية، مناسب للجيم والخروج',0]];}
+FABS(){return [['قطن مصري ١٠٠٪','١٨٠ جرام · ناعم وبيتنفّس',0],['قطن ممشّط تقيل','٢٤٠ جرام · بيقعد في اللبس',80],['دراي فيت','رياضي · بينشف بسرعة',40]];}
+
+renderVals(){
+const TT=this.TH(),s=this.state,key=s.th||this.props.theme||'nile',t=TT[key],set=o=>this.setState(o);
+const D=this.DS(),C=this.CS(),F=this.FITS(),B=this.FABS(),fmt=n=>n.toLocaleString('ar-EG');
+const RAR={c:['COMMON · عادي','#9AA4B2'],r:['RARE · نادر','#4FA3FF'],l:['LEGENDARY · أسطوري','#F5A524']};
+const shirt=C[s.color][1],side=s.view==='back'?'back':'front',idx=s[side],dd=idx>=0?D[idx]:null;
+const clash=dd?this.ratio(dd.c,shirt)<2.2:false;let best=0;if(dd)C.forEach((c,i)=>{if(this.ratio(dd.c,c[1])>this.ratio(dd.c,C[best][1]))best=i;});
+const ok=[s.front>=0,s.back>=0,true,s.fit>=0,s.fab>=0],pct=ok.filter(Boolean).length*20;
+const f=s.front>=0?D[s.front]:null,b=s.back>=0?D[s.back]:null;
+const price=349+(s.fit>=0?F[s.fit][3]:0)+(s.fab>=0?B[s.fab][2]:0)+(f&&b?120:0);
+const rarScore=[f,b].filter(Boolean).reduce((a,x)=>a+({c:1,r:2,l:3}[x.r]),0);
+const slotDefs=[['تصميم الأمام',f?f.t:'فاضي',f?shirt:t.tile,f?f.c:t.muted,f?'Aa':'+'],['تصميم الضهر',b?b.t:'فاضي',b?shirt:t.tile,b?b.c:t.muted,b?'Aa':'+'],['اللون',C[s.color][0],shirt,shirt,''],['القصّة',s.fit>=0?F[s.fit][1]:'فاضي',t.tile,t.muted,s.fit>=0?'✓':'+'],['الخامة',s.fab>=0?B[s.fab][0]:'فاضي',t.tile,t.muted,s.fab>=0?'✓':'+']];
+let items;const nd={isD:false,notD:true,d:null};
+if(s.slot<=1){const k=s.slot===0?'front':'back';items=D.map((d,i)=>{const on=s[k]===i;return {isD:true,notD:false,d,name:d.t,c:d.c,bg:shirt,fs:'18px',rar:RAR[d.r][0],rc:RAR[d.r][1],bw:on?'2px':'1px',ring:on?t.accent:RAR[d.r][1]+'66',glow:d.r==='l'?'#F5A52455':'transparent',pick:()=>set({[k]:i,view:k,spin:false})};});}
+else if(s.slot===2){items=C.map((c,i)=>{const on=s.color===i;return {...nd,name:c[0],c:this.lum(c[1])>0.4?'#151515':'#F5F5F5',bg:c[1],fs:'14px',rar:'',rc:t.muted,bw:on?'3px':'1px',ring:on?t.accent:t.line,glow:'transparent',pick:()=>set({color:i})};});}
+else if(s.slot===3){items=F.map((x,i)=>{const on=s.fit===i;return {...nd,name:x[1],c:t.ink,bg:t.tile,fs:'15px',rar:x[3]?'+'+fmt(x[3])+' ج.م':'أساسي',rc:t.muted,bw:on?'2px':'1px',ring:on?t.accent:t.line,glow:'transparent',pick:()=>set({fit:i})};});}
+else{items=B.map((x,i)=>{const on=s.fab===i;return {...nd,name:x[0],c:t.ink,bg:t.tile,fs:'13px',rar:x[2]?'+'+fmt(x[2])+' ج.م':'أساسي',rc:t.muted,bw:on?'2px':'1px',ring:on?t.accent:t.line,glow:'transparent',pick:()=>set({fab:i})};});}
+return {t,shirt,
+themes:Object.keys(TT).map(k=>({name:TT[k].name,dot:TT[k].dot,bg:k===key?t.accent:'transparent',fg:k===key?t.onAccent:t.ink,pick:()=>set({th:k})})),
+cats:['نساء','رجالي','أطفال','يونيسكس'].map((l,i)=>({label:l,bg:s.cat===i?t.ink:'transparent',fg:s.cat===i?t.bg:t.muted,pick:()=>set({cat:i})})),
+views:[['أمام','front'],['ضهر','back'],['٣٦٠°','spin']].map(v=>{const on=v[1]==='spin'?s.spin:(!s.spin&&s.view===v[1]);return {l:v[0],bg:on?t.accent:'transparent',fg:on?t.onAccent:t.ink,pick:()=>v[1]==='spin'?set({spin:true}):set({view:v[1],spin:false})};}),
+slots:slotDefs.map((x,i)=>({label:x[0],value:x[1],sw:x[2],swc:x[3],mini:x[4],status:ok[i]?'جاهز':'—',stc:ok[i]?t.accent:t.muted,bg:s.slot===i?t.tile:t.glass,bd:s.slot===i?t.accent:t.line,pick:()=>set({slot:i,...(i===0?{view:'front',spin:false}:i===1?{view:'back',spin:false}:{})})})),
+stats:[['جرأة',Math.min(100,30+rarScore*12+(s.color>3?15:0))],['راحة',s.fit===1?90:s.fit===0?75:s.fit===2?55:40],['تميّز',Math.min(100,pct)]].map(x=>({l:x[0],v:fmt(x[1]),w:x[1]+'%'})),
+badges:[{l:'أول تصميم',c:t.accent,o:1},{l:'العُدّة كاملة',c:t.accent,o:pct===100?1:0.4},{l:'أسطوري',c:'#F5A524',o:(f&&f.r==='l')||(b&&b.r==='l')?1:0.4}],
+items,stripTitle:['خزنة التصاميم · الأمام','خزنة التصاميم · الضهر','الألوان','القصّة','الخامة'][s.slot],
+spin:s.spin,view:s.view,fitKey:s.fit>=0?F[s.fit][0]:'regular',formKey:['women','men','kids','men'][s.cat],
+fD:f,bD:b,
+clash,suggest:C[best][0],applySuggest:()=>set({color:best}),price:fmt(price)};
+}
+}
+</script>
+</body>
+</html>

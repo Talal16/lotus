@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>كارت تصميم</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800;900&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position:relative;width:{{w}}px;height:{{h}}px;background:{{bg}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:{{gap}}px;overflow:hidden;font-family:Alexandria,sans-serif;color:{{c}};line-height:1.05;text-align:center">
+<sc-if value="{{isSun}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position:absolute;top:{{sunTop}}px;width:{{sun}}px;height:{{sun}}px;border-radius:50%;background:repeating-linear-gradient(180deg,{{c2}} 0 55%,transparent 55% 62%,{{c2}} 62% 70%,transparent 70% 78%,{{c2}} 78% 86%,transparent 86% 100%)"></div></sc-if>
+<sc-if value="{{isBadge}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position:absolute;width:{{ring}}px;height:{{ring}}px;border-radius:50%;border:2px solid {{c}};box-shadow:inset 0 0 0 3px {{bg}},inset 0 0 0 4px {{c}}"></div></sc-if>
+<sc-if value="{{isLotus}}" hint-placeholder-val="{{ false }}"><svg width="{{lw}}" height="{{lh}}" viewBox="0 0 34 26" aria-hidden="true"><path d="M17 2C13 8 13 16 17 24C21 16 21 8 17 2Z" fill="{{c}}"/><path d="M17 24C11 20 6 15 3 8C10 9 15 14 17 24Z" fill="{{c}}" opacity=".7"/><path d="M17 24C23 20 28 15 31 8C24 9 19 14 17 24Z" fill="{{c}}" opacity=".7"/></svg></sc-if>
+<span style="position:relative;font-weight:900;font-size:{{fs}}px;margin-top:{{mt}}px">{{t}}</span>
+<sc-if value="{{hasLine}}" hint-placeholder-val="{{ false }}"><span style="width:{{lineW}}px;height:2px;background:{{c2}}"></span></sc-if>
+<span style="position:relative;font-weight:700;font-size:{{sfs}}px;letter-spacing:1px;color:{{c2}};white-space:nowrap">{{sub}}</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"d":{"editor":null,"default":{"t":"ابن النيل","sub":"SON OF THE NILE","k":"sunset","c":"#F2F2F2","c2":"#F5A524"}},"bg":{"editor":"color","default":"#151515"},"w":{"editor":"int","default":160},"h":{"editor":"int","default":120},"$preview":{"width":160,"height":120}}'>
+class Component extends DCLogic {
+renderVals(){
+const d=this.props.d||{t:'ابن النيل',sub:'SON OF THE NILE',k:'sunset',c:'#F2F2F2',c2:'#F5A524'},w=this.props.w??160,h=this.props.h??120,m=Math.min(w,h*1.35),k=d.k||'text';
+const len=Math.max(3,d.t.length),fs=Math.round(Math.min(m*0.26,(w*0.86)/(len*0.62)));
+const showSub=h>=56&&d.sub;
+return {w,h,bg:this.props.bg||'#151515',c:d.c,c2:d.c2||d.c,t:d.t,sub:showSub?d.sub:'',sfs:Math.max(7,Math.round(m*0.065)),
+fs:k==='badge'?Math.round(fs*0.8):k==='lotus'?Math.round(fs*0.55):fs,gap:Math.round(h*0.03),
+isSun:k==='sunset',sun:Math.round(h*0.5),sunTop:Math.round(h*0.08),mt:k==='sunset'?Math.round(h*0.22):0,
+isBadge:k==='badge',ring:Math.round(Math.min(w,h)*0.86),isLotus:k==='lotus',lw:Math.round(h*0.4),lh:Math.round(h*0.3),
+hasLine:k==='stack',lineW:Math.round(w*0.36)};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOTUS — صمّم تيشيرتك</title>
+<meta name="claude:search" content="ديمو تفاعلي لتطبيق تصميم تيشيرتات: تيشيرت ثلاثي الأبعاد واقعي بأسلوب المانيكان الشفاف بيلف، تختار القصّة واللون والتصميم على الأمام والضهر وتشوفه مطبوع على القماش. فيه سلة ودفع بطرق مصرية وتتبّع للطلب وشاشة جرّبه على صورتك. شبه متجر ملابس مخصصة على الموبايل.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#0f0e0c);--card:light-dark(#fff,#1a1916);--ink:light-dark(#15130f,#f3efe8);--mute:light-dark(#655d51,#aaa196);--line:light-dark(#e4ddd1,#2c2a26);--acc:light-dark(#8c6420,#d6aa55);--onacc:light-dark(#fff,#1a1206);--stage:light-dark(#e9e4db,#161512);--soft:light-dark(#f6f2ea,#22201c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans Arabic',system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3{font-family:Alexandria,sans-serif;line-height:1.1;margin:0}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:58px;padding:0 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:8px;font-family:Alexandria;font-weight:700;letter-spacing:6px;font-size:18px}
+nav.cats{display:flex;gap:6px;overflow-x:auto;order:3;flex-basis:100%;padding:0 0 8px}
+@media(min-width:700px){nav.cats{order:0;flex-basis:auto;padding:0}}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:40px;padding:0 14px;font-size:14px;font-weight:600;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.icon{width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;position:relative}
+.badge{position:absolute;top:4px;left:4px;min-width:17px;height:17px;border-radius:9px;background:var(--acc);color:var(--onacc);font-size:11px;font-weight:700;line-height:17px;text-align:center}
+.view{display:none}.view.on{display:block}
+/* studio */
+.studio{display:grid;grid-template-columns:minmax(0,1fr)}
+.stage{position:relative;height:min(62vh,620px);background:radial-gradient(60% 55% at 50% 45%,light-dark(#fbf9f5,#2a2824),var(--stage))}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.over{position:absolute;display:flex;gap:6px}
+.seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--card) 85%,transparent);border:1px solid var(--line)}
+.seg button{border:0;background:none;border-radius:999px;min-height:36px;padding:0 14px;font-size:13px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;pointer-events:none}
+.warn{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:#fff3d6;color:#4f3400;border-radius:999px;padding:6px 6px 6px 14px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px #0002}
+.warn.on{display:flex}.warn button{border:0;background:#4f3400;color:#fff;border-radius:999px;min-height:32px;padding:0 12px;font-weight:700}
+.panel{background:var(--card);padding:18px 16px 110px;display:flex;flex-direction:column;gap:18px}
+.title{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.title h1{font-size:24px}.price{font-family:Alexandria;font-weight:700;font-size:22px;white-space:nowrap}
+.price small,.mute{color:var(--mute);font-size:13px;font-weight:500}
+.sec h2{font-size:15px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.sec h2 span{font-family:'IBM Plex Sans Arabic';font-weight:500;font-size:13px;color:var(--mute)}
+.fits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fit small{font-size:11px;color:var(--mute);font-weight:500}
+.fit{border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600;min-height:44px}
+.fit svg{width:40px;height:34px}
+.fit[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--card)}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button{width:44px;height:44px;border-radius:50%;border:0;box-shadow:inset 0 0 0 1px #0002,0 0 0 3px var(--card),0 0 0 4px transparent}
+.sw button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #0002,0 0 0 3px var(--card),0 0 0 5px var(--ink)}
+.rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 8px}
+.tile{flex:none;scroll-snap-align:start;width:104px;height:104px;border-radius:14px;border:0;padding:0;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.tile[aria-pressed=true]{box-shadow:0 0 0 3px var(--acc)}
+.tile canvas{width:100%;height:100%;display:block}
+.tile.add{display:grid;place-items:center;background:var(--soft);font-size:12px;font-weight:600;color:var(--ink);text-align:center;padding:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.sizes button{flex:1;min-width:52px}
+.cta{position:fixed;inset:auto 0 0 0;z-index:6;display:flex;gap:10px;align-items:center;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.btn{border:0;border-radius:14px;min-height:52px;padding:0 20px;font-weight:700;font-size:16px;background:var(--ink);color:var(--bg)}
+.btn.acc{background:var(--acc);color:var(--onacc)}.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.wide{flex:1}
+@media(min-width:900px){
+ .studio{grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 60px)}
+ .stage{height:100%}.panel{overflow:auto;padding-bottom:24px;border-inline-start:1px solid var(--line)}
+ .cta.studio-cta{position:static;padding:0;border:0;background:none}
+}
+/* pages */
+.page{max-width:560px;margin:0 auto;padding:16px 16px 130px;display:flex;flex-direction:column;gap:14px}
+.steps{display:flex;gap:6px}.steps div{flex:1;display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--mute)}
+.steps i{height:4px;border-radius:2px;background:var(--line)}.steps .on{color:var(--ink)}.steps .on i{background:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.item{display:flex;gap:12px}.item .th{flex:none;width:92px;height:108px;border-radius:12px;overflow:hidden;background:var(--stage)}
+.item .th canvas{width:100%;height:100%}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px}.qty button{width:40px;height:40px;border:0;background:none;font-size:18px}
+.bar{height:6px;border-radius:3px;background:var(--line)}.bar i{display:block;height:6px;border-radius:3px;background:var(--acc)}
+.radio{display:flex;align-items:center;gap:12px;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);background:none;min-height:56px;padding:6px 4px}
+.radio:last-child{border:0}.radio .dot{flex:none;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--mute)}
+.radio[aria-checked=true] .dot{box-shadow:inset 0 0 0 6px var(--ink)}
+.tag{font-family:Alexandria;font-size:10px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.sum{display:flex;flex-direction:column;gap:4px;font-size:14px}.sum div{display:flex;justify-content:space-between}.sum .tot{font-weight:700;font-size:16px}
+.tl{display:flex;gap:12px}.tl .c{display:flex;flex-direction:column;align-items:center}.tl .d{width:16px;height:16px;border-radius:50%;background:var(--line)}
+.tl .l{width:2px;flex:1;min-height:28px;background:var(--line)}.tl.done .d,.tl.done .l{background:var(--acc)}.tl.now .d{background:var(--acc);box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 25%,transparent)}
+.tl .t{padding-bottom:14px;flex:1}.tl .t b{display:block;font-size:15px}.tl:not(.done):not(.now) b{color:var(--mute);font-weight:500}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+.field input,.field select{min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--soft);font-size:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.try{position:relative;border-radius:16px;overflow:hidden;background:var(--stage);aspect-ratio:3/4}
+.try canvas{width:100%;height:100%;display:block;touch-action:none}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;color:var(--mute)}
+.prog{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(6px);font-weight:600}
+.prog.on{display:flex}.prog .bar{width:60%}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:9;display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo"><svg width="28" height="22" viewBox="0 0 34 26" aria-hidden="true"><path d="M17 2C13 8 13 16 17 24C21 16 21 8 17 2Z" fill="var(--acc)"/><path d="M17 24C11 20 6 15 3 8C10 9 15 14 17 24Z" fill="var(--acc)" opacity=".6"/><path d="M17 24C23 20 28 15 31 8C24 9 19 14 17 24Z" fill="var(--acc)" opacity=".6"/></svg>LOTUS</div>
+ <nav class="cats" id="cats" aria-label="الأقسام"></nav>
+ <span style="flex:1"></span>
+ <button class="icon" id="toTry" aria-label="جرّبه على صورتك"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6l1.5-2h3L15 6"/></svg></button>
+ <button class="icon" id="toCart" aria-label="السلة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="badge" id="cartN">0</span></button>
+</header>
+
+<section class="view on" id="v-studio">
+ <div class="studio">
+  <div class="stage" id="stage">
+   <canvas id="gl" aria-label="تيشيرت ثلاثي الأبعاد، اسحب عشان تلفّه"></canvas>
+   <div class="loading" id="loading">بيحمّل التيشيرت… <span id="lpct"></span></div>
+   <div class="over" style="top:12px;inset-inline-start:12px"><div class="seg" id="views"></div></div>
+   <div class="warn" id="warn" role="alert"><span id="warnT"></span><button id="warnFix">غيّره</button></div>
+   <div class="over" style="bottom:14px;inset-inline-end:12px;font-size:12px;color:var(--mute);align-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 12a9 4 0 0 0 18 0"/><path d="M18 9l3 3-3 3"/></svg>اسحب للّف · قرّب بصباعين</div>
+  </div>
+  <div class="panel">
+   <div class="title"><div><div class="mute" style="color:var(--acc);font-weight:600">LOTUS By You · <span id="catL"></span></div><h1 id="pname">تيشيرت</h1></div><div class="price"><span id="price"></span> <small>ج.م</small></div></div>
+   <div class="sec"><h2>القصّة <span id="fitD"></span></h2><div class="fits" id="fits"></div></div>
+   <div class="sec"><h2>اللون <span id="colN"></span></h2><div class="sw" id="cols"></div></div>
+   <div class="sec"><h2>التصميم <div class="seg" id="sides"></div></h2><div class="rail" id="designs"></div></div>
+   <div class="sec"><h2>حجم الطباعة</h2><div class="row" id="psz"></div></div>
+   <div class="sec"><h2>المقاس <span>دليل المقاسات</span></h2><div class="row sizes" id="sizes"></div></div>
+   <div class="cta studio-cta"><button class="btn ghost" id="goTry">جرّبه عليّا</button><button class="btn wide" id="add">أضف للسلة</button></div>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="v-cart"><div class="page">
+ <div class="steps" id="st1"></div>
+ <h1 style="font-size:24px">سلّتك</h1>
+ <div class="card" id="ship"></div>
+ <div id="items" style="display:flex;flex-direction:column;gap:10px"></div>
+ <div class="card mute" id="emptyCart" style="display:none;text-align:center">السلة فاضية. <a href="#studio" style="color:var(--acc)">صمّم تيشيرتك</a></div>
+ <div class="card"><div class="sum" id="sum1"></div></div>
+ <div class="cta"><button class="btn ghost" data-go="studio">كمّل تسوّق</button><button class="btn wide" id="toPay">كمّل للدفع</button></div>
+</div></section>
+
+<section class="view" id="v-checkout"><div class="page">
+ <div class="steps" id="st2"></div>
+ <h1 style="font-size:24px">الدفع والتوصيل</h1>
+ <form class="card" id="addr" style="display:flex;flex-direction:column;gap:10px">
+  <div class="grid2"><label class="field">الاسم<input id="fName" value="أحمد مصطفى" autocomplete="name"></label><label class="field">الموبايل<input id="fPhone" value="01023456789" inputmode="tel" autocomplete="tel"></label></div>
+  <div class="grid2"><label class="field">المحافظة<select id="fGov"><option>القاهرة</option><option selected>الجيزة</option><option>الإسكندرية</option><option>القليوبية</option><option>الدقهلية</option><option>محافظة تانية</option></select></label><label class="field">المنطقة<input id="fArea" value="الدقي"></label></div>
+  <label class="field">العنوان بالتفصيل<input id="fAddr" value="٢٤ شارع مصدق، الدور ٣ شقة ٧"></label>
+ </form>
+ <h2 style="font-size:15px">ميعاد التوصيل</h2>
+ <div class="grid2" id="ships"></div>
+ <h2 style="font-size:15px">طريقة الدفع</h2>
+ <div class="card" role="radiogroup" aria-label="طريقة الدفع" id="pays" style="padding:0 12px"></div>
+ <div class="card"><div class="sum" id="sum2"></div></div>
+ <div class="cta"><button class="btn ghost" data-go="cart">رجوع</button><button class="btn wide acc" id="place">أكّد الطلب</button></div>
+</div></section>
+
+<section class="view" id="v-track"><div class="page">
+ <div class="steps" id="st3"></div>
+ <div class="card" style="display:flex;gap:14px;align-items:center"><div style="flex:none;width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--onacc);display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><h1 style="font-size:19px" id="okT">طلبك اتأكد</h1><div class="mute" id="okS"></div></div></div>
+ <div class="card" id="tl"></div>
+ <div class="card" style="display:flex;gap:12px;align-items:center"><div class="th" style="width:72px;height:72px;border-radius:10px;overflow:hidden;flex:none" id="proof"></div><div><b style="font-size:14px">ملف الطباعة اتبعت للمطبعة</b><div class="mute">٣٠٠ DPI · اتراجع على لون التيشيرت</div></div></div>
+ <div class="row"><button class="btn ghost wide" id="adv">حرّك الطلب خطوة (للعرض)</button></div>
+ <div class="cta"><button class="btn wide" data-go="studio">صمّم تيشيرت تاني</button></div>
+</div></section>
+
+<section class="view" id="v-tryon"><div class="page">
+ <h1 style="font-size:24px">جرّبه على صورتك</h1>
+ <p class="mute" style="margin:0">ارفع صورة واضحة ليك واقف قدّام الكاميرا. في النسخة النهائية الذكاء الاصطناعي بيلبّسك التيشيرت في صورة واقعية؛ هنا في الديمو بتشوف معاينة وتظبطها بإيدك.</p>
+ <div class="try" id="tryBox"><canvas id="tryC"></canvas>
+  <div class="empty" id="tryEmpty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>مفيش صورة لسه</span><label class="btn acc" style="display:grid;place-items:center">ارفع صورتك<input type="file" accept="image/*" id="tryFile" style="display:none"></label></div>
+  <div class="prog" id="tryProg"><span id="progT">بنلبّسك التيشيرت…</span><div class="bar"><i id="progB" style="width:0"></i></div></div>
+ </div>
+ <div id="tryCtl" style="display:none;flex-direction:column;gap:10px">
+  <label class="field">مكان الطباعة لفوق وتحت<input type="range" id="tY" min="0.2" max="0.8" step="0.005" value="0.5"></label>
+  <label class="field">مكان الطباعة يمين وشمال<input type="range" id="tX" min="0.2" max="0.8" step="0.005" value="0.5"></label>
+  <label class="field">حجم الطباعة<input type="range" id="tS" min="0.1" max="0.6" step="0.005" value="0.26"></label>
+  <div class="row"><label class="btn ghost wide" style="display:grid;place-items:center">صورة تانية<input type="file" accept="image/*" id="tryFile2" style="display:none"></label><button class="btn ghost wide" id="tryForget">امسح صورتي</button></div>
+ </div>
+ <h2 style="font-size:15px">نتايج جاهزة</h2>
+ <div class="rail" id="ready"></div>
+ <p class="mute" id="readyNote" style="margin:0"></p>
+ <div class="cta"><button class="btn ghost" data-go="studio">رجوع للتصميم</button><button class="btn wide" id="add2">أضف للسلة</button></div>
+</div></section>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('ar-EG');
+const CATS=['نساء','رجالي','أطفال','يونيسكس'];
+const FITS=[
+ {k:'regular',n:'عادي',t:'تيشيرت عادي',d:'مريح ومظبوط على الجسم',p:0,cy:1.24,by:1.22,w:.30},
+ {k:'oversize',n:'أوفر سايز',t:'تيشيرت أوفر سايز',d:'واسع ونازل من الكتف',p:60,cy:1.2,by:1.18,w:.34},
+ {k:'slim',n:'سليم',t:'تيشيرت سليم',d:'لازق شوية على الجسم',p:0,cy:1.25,by:1.23,w:.28},
+ {k:'crop',n:'كروب',t:'تيشيرت كروب',d:'قصير لحد الوسط',p:20,cy:1.29,by:1.28,w:.30},
+ {k:'longsleeve',n:'كم طويل',t:'تيشيرت كم طويل',d:'كم طويل بأستيك رِب عند الإيد',p:90,cy:1.24,by:1.22,w:.30},
+ {k:'polo',n:'بولو',t:'بولو',d:'ياقة وزراير، قماش بيكيه',p:150,cy:1.26,by:1.22,w:.26},
+ {k:'hoodie',n:'هودي',t:'هودي',d:'قطن مِلتون تقيل، كابيشون وجيب كنغر',p:400,cy:1.29,by:1.24,w:.30}];
+const COLS=[['أسود','#141414'],['أبيض','#f4f3ef'],['كحلي','#1c2a48'],['بيج','#e3d5bd'],['نبيتي','#6b1f2a'],['زيتي','#4a5a2c'],['رمادي ملّاني','#9a9ea4'],['سكاي','#a9cbe8']];
+const DES=[
+ {t:'مش فاضي',sub:'NOT AVAILABLE',k:'stack',c:'#f2f2f2',c2:'#c6ff00'},
+ {t:'القاهرة',sub:'CAIRO · EST 969',k:'badge',c:'#e8b04a',c2:'#e8b04a'},
+ {t:'لوتس',sub:'ELEGANCE & SIMPLICITY',k:'lotus',c:'#c9a24a',c2:'#c9a24a'},
+ {t:'كله هيعدي',sub:'THIS TOO SHALL PASS',k:'stack',c:'#f2f2f2',c2:'#ff6b5b'},
+ {t:'ابن النيل',sub:'SON OF THE NILE',k:'sunset',c:'#f2f2f2',c2:'#f5a524'},
+ {t:'صباح الفل',sub:'GOOD MORNING CAIRO',k:'stack',c:'#ff7aa2',c2:'#f2f2f2'},
+ {t:'GAME ON',sub:'يلا بينا',k:'stack',c:'#9b7bff',c2:'#c6ff00'},
+ {t:'بحري',sub:'ALEXANDRIA',k:'badge',c:'#6ec6ee',c2:'#6ec6ee'},
+ {t:'فرعون',sub:'PHARAOH MODE',k:'sunset',c:'#e8c14a',c2:'#d23a3a'}];
+const PS=[['صغير',.55,0],['وسط',.75,30],['كبير',.92,60],['كامل',1.12,110]];
+const SIZES=['S','M','L','XL','XXL'];
+const S={cat:1,fit:0,col:0,side:'front',front:0,back:1,ps:1,size:2,view:'spin'};
+let cart=[];try{cart=JSON.parse(localStorage.getItem('lotus-cart')||'[]')}catch(e){}
+const saveCart=()=>{try{localStorage.setItem('lotus-cart',JSON.stringify(cart))}catch(e){};$('cartN').textContent=fmt(cart.reduce((a,x)=>a+x.q,0))};
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2200)};
+
+// ---------- design drawing (print textures)
+function drawDesign(cv,d,scale=1){
+ const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.clearRect(0,0,W,H);if(!d)return;
+ const F='Alexandria, "IBM Plex Sans Arabic", sans-serif',w=W*.9*scale;g.save();g.translate(W/2,H/2);g.textAlign='center';g.textBaseline='middle';g.fillStyle=d.c;g.strokeStyle=d.c;
+ const fit=(t,mw,px,wt)=>{g.direction=/[؀-ۿ]/.test(t)?'rtl':'ltr';do{g.font=`${wt} ${px}px ${F}`;px-=4}while(g.measureText(t).width>mw&&px>10);return px+4};
+ const sp=(t,y,mw,px,col)=>{g.fillStyle=col;const s=/[؀-ۿ]/.test(t)?t:t.split('').join(' ');fit(s,mw,px,700);g.fillText(s,0,y)};
+ if(d.k==='lotus'){const s=w/520;g.save();g.scale(s,s);g.translate(0,-30);const pet=(rx,ry,a)=>{g.save();g.rotate(a);g.beginPath();g.moveTo(0,40);g.bezierCurveTo(-rx,-10,-rx*.6,-ry,0,-ry-20);g.bezierCurveTo(rx*.6,-ry,rx,-10,0,40);g.fill();g.restore()};
+  g.globalAlpha=.55;pet(70,150,-.9);pet(70,150,.9);g.globalAlpha=.8;pet(75,170,-.45);pet(75,170,.45);g.globalAlpha=1;pet(80,190,0);
+  g.font=`700 84px ${F}`;g.fillText('L O T U S',0,150);g.font=`600 30px ${F}`;g.fillText(d.sub,0,205);g.restore()}
+ else if(d.k==='stack'){const px=fit(d.t,w,w*.32,900);g.fillText(d.t,0,-w*.07);g.fillStyle=d.c2;g.fillRect(-w*.3,w*.1,w*.6,Math.max(2,w*.012));sp(d.sub,w*.19,w*.8,Math.max(12,px*.22),d.c2)}
+ else if(d.k==='badge'){const R=w*.42;g.lineWidth=w*.022;g.beginPath();g.arc(0,0,R,0,7);g.stroke();g.lineWidth=w*.008;g.beginPath();g.arc(0,0,R*.86,0,7);g.stroke();
+  fit(d.t,R*1.4,R*.5,900);g.fillText(d.t,0,-R*.08);sp(d.sub,R*.45,R*1.2,R*.12,d.c2);g.beginPath();g.arc(-R*.55,-R*.5,R*.035,0,7);g.arc(R*.55,-R*.5,R*.035,0,7);g.fill()}
+ else if(d.k==='sunset'){const R=w*.34,cy=-w*.1;g.save();g.beginPath();g.arc(0,cy,R,0,7);g.clip();g.fillStyle=d.c2;g.fillRect(-R,cy-R,2*R,2*R);g.globalCompositeOperation='destination-out';for(let i=0;i<6;i++)g.fillRect(-R,cy+R*.1+i*R*.16,2*R,R*.03+i*R*.014);g.restore();
+  g.fillStyle=d.c;fit(d.t,w*.95,w*.26,900);g.fillText(d.t,0,cy+R*.95);sp(d.sub,cy+R*1.5,w*.8,w*.06,d.c2)}
+ g.restore();
+}
+function lum(h){const n=parseInt(h.slice(1),16),f=v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4;return .2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255)}
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+
+// ---------- 3D
+const cv=$('gl'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(2,devicePixelRatio));R.toneMapping=THREE.AgXToneMapping;R.toneMappingExposure=1.15;R.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene(),pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.9;
+const cam=new THREE.PerspectiveCamera(30,1,.05,20);cam.position.set(0,1.25,2.35);
+const ctl=new OrbitControls(cam,cv);ctl.target.set(0,1.18,0);ctl.enableDamping=true;ctl.enablePan=false;ctl.minDistance=.9;ctl.maxDistance=3.2;ctl.minPolarAngle=1.1;ctl.maxPolarAngle=1.9;ctl.autoRotate=true;ctl.autoRotateSpeed=1.6;
+const key=new THREE.DirectionalLight(0xfff4e6,1.6);key.position.set(1.5,2.6,2.2);scene.add(key);
+const rim=new THREE.DirectionalLight(0xffffff,1.1);rim.position.set(-2,2,-2.5);scene.add(rim);
+// knit normal map
+function knit(){const N=128,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),h=new Float32Array(N*N);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=(x/N*8)%1,v=(y/N*10)%1,leg=Math.abs(u-.5);const s=Math.max(0,1-Math.abs(v-leg*1.4-.15)*5);h[y*N+x]=s*(.6+.4*Math.sin(u*Math.PI))}
+ const im=g.createImageData(N,N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const hx=h[y*N+(x+1)%N]-h[y*N+(x+N-1)%N],hy=h[((y+1)%N)*N+x]-h[((y+N-1)%N)*N+x];let nx=-hx*1.2,ny=-hy*1.2,nz=1,l=Math.hypot(nx,ny,nz);const i=(y*N+x)*4;im.data[i]=(nx/l*.5+.5)*255;im.data[i+1]=(ny/l*.5+.5)*255;im.data[i+2]=(nz/l*.5+.5)*255;im.data[i+3]=255}
+ g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;return t}
+const mkPrint=()=>{const c=document.createElement('canvas');c.width=c.height=1024;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t._c=c;return t};
+const pF=mkPrint(),pB=mkPrint();
+const KN=knit();
+const U={pF:{value:pF},pB:{value:pB},fC:{value:new THREE.Vector3(0,1.24,.3)},bC:{value:new THREE.Vector3(0,1.22,.3)},knitT:{value:KN},aoT:{value:null},ribProc:{value:1}};
+const mat=new THREE.MeshPhysicalMaterial({color:'#141414',roughness:.9,metalness:0,sheen:1,sheenRoughness:.55,sheenColor:new THREE.Color('#ffffff'),side:THREE.DoubleSide});
+mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float _rib;attribute float _ao;attribute vec2 kuv;\nvarying vec3 vOP;varying vec3 vON;varying float vRib;varying float vAO;varying vec2 vKU;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOP=position;vON=normal;vRib=_rib;vAO=_ao;vKU=kuv;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D pF;uniform sampler2D pB;uniform vec3 fC;uniform vec3 bC;uniform sampler2D knitT;uniform sampler2D aoT;uniform float ribProc;varying vec3 vOP;varying vec3 vON;varying float vRib;varying float vAO;varying vec2 vKU;\nvec4 tap(sampler2D t,vec2 uv){return (uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.)?vec4(0):texture2D(t,uv);}')
+ .replace('#include <color_fragment>',`#include <color_fragment>
+  #ifdef USE_NORMALMAP
+  float ao=texture2D(aoT,vNormalMapUv).r*vAO;
+  #else
+  float ao=1.;
+  #endif
+ float rib=smoothstep(.3,.7,vRib);
+  vec3 n=normalize(vON);
+  vec4 f=tap(pF,vec2((vOP.x)/fC.z+.5,(vOP.y-fC.y)/fC.z+.5))*smoothstep(.05,.3,n.z)*step(0.,vOP.z)*(1.-rib);
+  vec4 b=tap(pB,vec2((-vOP.x)/bC.z+.5,(vOP.y-bC.y)/bC.z+.5))*smoothstep(.05,.3,-n.z)*step(vOP.z,0.)*(1.-rib);
+  if(!gl_FrontFacing){f=vec4(0);b=vec4(0);}
+  float ink=max(f.a,b.a);
+  diffuseColor.rgb=mix(diffuseColor.rgb,f.rgb,f.a*.95);diffuseColor.rgb=mix(diffuseColor.rgb,b.rgb,b.a*.95);
+  diffuseColor.rgb*=mix(1.,ao,.75)*(1.-rib*.06)*(gl_FrontFacing?1.:.7);`)
+ .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-ink*.12+rib*.04,0.,1.);')
+ .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  {vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 s0=dFdx(vKU),s1=dFdy(vKU);vec3 N=normal;
+   vec3 q1p=cross(q1,N),q0p=cross(N,q0);vec3 T=q1p*s0.x+q0p*s1.x,B=q1p*s0.y+q0p*s1.y;float dt=max(dot(T,T),dot(B,B));float sc=dt==0.?0.:inversesqrt(dt);
+   vec3 kn=texture2D(knitT,vKU).xyz*2.-1.;
+   vec3 rn=normalize(vec3(cos(vKU.x*25.13)*.55,0.,1.));
+   kn=mix(kn,mix(vec3(0,0,1),rn,ribProc),rib);kn.xy*=mix(.22,1.,rib*ribProc)*(1.-ink*.85);
+   normal=normalize(mat3(T*sc,B*sc,N)*normalize(kn));}`);};
+const GLB=Object.fromEntries(['regular','oversize','slim','crop','longsleeve','polo','hoodie'].map(k=>[k,'../assets/3d/models/'+k+'.glb']));
+const WHITE=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);WHITE.needsUpdate=true;
+const loader=new GLTFLoader(),cache={};let mesh=null;
+function frame(g){const bb=g.boundingBox,h=bb.max.y-bb.min.y,cy=(bb.max.y+bb.min.y)/2;ctl.target.y=cy;const wd=bb.max.x-bb.min.x;const dist=Math.max(2.0,h*2.45,wd*2.25/cam.aspect);const off=cam.position.clone().sub(ctl.target).setY(0).normalize().multiplyScalar(dist);cam.position.set(ctl.target.x+off.x,cy+.08,ctl.target.z+off.z);ctl.update()}
+function loadFit(k){
+ $('loading').style.display='grid';
+ const done=c=>{if(mesh)scene.remove(mesh);mat.normalMap=c.nm;mat.normalScale.copy(c.ns);U.aoT.value=c.ao;U.ribProc.value=c.rp;mat.needsUpdate=true;mesh=new THREE.Mesh(c.g,mat);scene.add(mesh);frame(c.g);$('loading').style.display='none'};
+ if(cache[k])return done(cache[k]);
+ loader.load(GLB[k],gl=>{let o;gl.scene.traverse(x=>{if(x.isMesh)o=x});const geo=o.geometry,gm=o.material;
+  const p=geo.attributes.position,uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);uv[i*2]=Math.atan2(x,z)/(2*Math.PI)*34;uv[i*2+1]=y*34}
+  geo.setAttribute('kuv',new THREE.BufferAttribute(uv,2));if(!geo.attributes._rib)geo.setAttribute('_rib',new THREE.BufferAttribute(new Float32Array(p.count),1));const hasAO=!!geo.attributes._ao;if(!hasAO)geo.setAttribute('_ao',new THREE.BufferAttribute(new Float32Array(p.count).fill(1),1));
+  geo.computeBoundingBox();const nm=gm.normalMap;nm.anisotropy=8;
+  cache[k]={g:geo,nm,ns:gm.normalScale.clone(),ao:gm.aoMap||WHITE,rp:hasAO?0:1};done(cache[k])},e=>{if(e.total)$('lpct').textContent=Math.round(e.loaded/e.total*100)+'٪'},()=>{$('loading').textContent='معرفناش نحمّل الموديل'});
+}
+function resize(){const r=cv.getBoundingClientRect();if(!r.width)return;R.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();if(mesh)frame(mesh.geometry)}
+const ro=new ResizeObserver(resize);ro.observe(cv);
+let targetAz=null;
+R.setAnimationLoop(()=>{if(targetAz!==null){const a=ctl.getAzimuthalAngle();let d=targetAz-a;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<.01)targetAz=null;else{const off=cam.position.clone().sub(ctl.target);off.applyAxisAngle(new THREE.Vector3(0,1,0),d*.12);cam.position.copy(ctl.target).add(off)}}ctl.update();R.render(scene,cam)});
+ctl.addEventListener('start',()=>{targetAz=null;if(S.view==='spin'){S.view='free';ctl.autoRotate=false;renderViews()}});
+
+// ---------- UI rendering
+const tileCv=(d,bg,w=208,h=208)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,w,h);const t=document.createElement('canvas');t.width=t.height=512;drawDesign(t,d,1);g.drawImage(t,(w-h*.95)/2,h*.025,h*.95,h*.95);return c};
+function price(){return 349+FITS[S.fit].p+PS[S.ps][2]+(S.front>=0&&S.back>=0?120:0)}
+function renderViews(){$('views').innerHTML=[['أمام','front'],['ضهر','back'],['٣٦٠°','spin']].map(([l,v])=>`<button data-v="${v}" aria-pressed="${S.view===v}">${l}</button>`).join('')}
+function render(){
+ const f=FITS[S.fit],col=COLS[S.col][1],cur=S[S.side],d=cur>=0?DES[cur]:null;
+ $('cats').innerHTML=CATS.map((c,i)=>`<button class="chip" data-cat="${i}" aria-pressed="${S.cat===i}">${c}</button>`).join('');
+ $('catL').textContent=CATS[S.cat];$('pname').textContent=f.t;$('price').textContent=fmt(price());$('fitD').textContent=f.d;$('colN').textContent=COLS[S.col][0];
+ const sil={regular:'M12 6l6-3q6 4 12 0l6 3 8 6-4 7-5-3v20H11V16l-5 3-4-7z',oversize:'M10 6l7-3q7 4 14 0l7 3 9 9-4 7-6-3v21H11V19l-6 3-4-7z',slim:'M13 6l6-3q5 4 10 0l6 3 7 6-4 6-4-3v20H14V15l-4 3-4-6z',crop:'M12 6l6-3q6 4 12 0l6 3 8 6-4 7-5-3v11H11V16l-5 3-4-7z',longsleeve:'M12 6l6-3q6 4 12 0l6 3 5 9 3 17h-5l-4-15v20H12V20L8 35H3l3-17z',polo:'M12 6l7-3 5 5 5-5 7 3 8 6-4 7-5-3v20H11V16l-5 3-4-7zM24 8v8',hoodie:'M12 8l6-2q0-6 6-6t6 6l6 2 5 9 3 17h-5l-4-15v20H12V20L8 35H3l3-17zM17 26h14l2 7H15z'};
+ $('fits').innerHTML=FITS.map((x,i)=>`<button class="fit" data-fit="${i}" aria-pressed="${S.fit===i}"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="${sil[x.k]}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>${x.n}${x.p?`<small>+${fmt(x.p)}</small>`:''}</button>`).join('');
+ $('cols').innerHTML=COLS.map((c,i)=>`<button data-col="${i}" aria-label="${c[0]}" aria-pressed="${S.col===i}" style="background:${c[1]}"></button>`).join('');
+ $('sides').innerHTML=[['الأمام','front'],['الضهر','back']].map(([l,v])=>`<button data-side="${v}" aria-pressed="${S.side===v}">${l}</button>`).join('');
+ const rail=$('designs');rail.innerHTML=`<button class="tile add" data-none="1" aria-pressed="${cur<0}">من غير تصميم</button>`+DES.map((x,i)=>`<button class="tile" data-des="${i}" aria-label="${x.t}" aria-pressed="${cur===i}"></button>`).join('')+`<label class="tile add" style="cursor:pointer">+ ارفع تصميمك<input type="file" accept="image/png,image/jpeg,image/svg+xml" id="upDes" style="display:none"></label>`;
+ rail.querySelectorAll('[data-des]').forEach(b=>b.append(tileCv(DES[+b.dataset.des],col)));
+ $('psz').innerHTML=PS.map((p,i)=>`<button class="chip" data-ps="${i}" aria-pressed="${S.ps===i}">${p[0]}${p[2]?' · +'+fmt(p[2]):''}</button>`).join('');
+ $('sizes').innerHTML=SIZES.map((s,i)=>`<button class="chip" data-size="${i}" aria-pressed="${S.size===i}">${s}</button>`).join('');
+ renderViews();
+ // 3D update
+ mat.color.set(col);{const L=lum(col);mat.sheenColor.set(col).lerp(new THREE.Color('#ffffff'),L>.3?.55:.22);mat.sheen=L>.3?1:.6;R.toneMappingExposure=L>.3?1.05:1.25;scene.environmentIntensity=L>.3?.85:.55}
+ U.fC.value.set(0,f.cy,f.w*PS[S.ps][1]);U.bC.value.set(0,f.by,f.w*PS[S.ps][1]*1.05);
+ drawDesign(pF._c,S.front>=0?DES[S.front]:null);pF.needsUpdate=true;drawDesign(pB._c,S.back>=0?DES[S.back]:null);pB.needsUpdate=true;
+ if(loadFit.k!==f.k){loadFit.k=f.k;loadFit(f.k)}
+ // contrast
+ const clash=d&&ratio(d.c,col)<2.2;let best=0;if(d)COLS.forEach((c,i)=>{if(ratio(d.c,c[1])>ratio(d.c,COLS[best][1]))best=i});
+ $('warn').classList.toggle('on',!!clash);$('warnT').textContent=clash?`«${d.t}» مش هيبان على ${COLS[S.col][0]}. الأنسب: ${COLS[best][0]}`:'';$('warnFix').onclick=()=>{S.col=best;render()};
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
+ if(ds.cat){S.cat=+ds.cat;S.fit=S.cat===0&&S.fit===0?3:S.fit}
+ else if(ds.fit)S.fit=+ds.fit;else if(ds.col)S.col=+ds.col;else if(ds.ps)S.ps=+ds.ps;else if(ds.size)S.size=+ds.size;
+ else if(ds.side){S.side=ds.side;face(ds.side)}else if(ds.des){S[S.side]=+ds.des;face(S.side)}else if(ds.none){S[S.side]=-1}
+ else if(ds.v){S.view=ds.v;if(ds.v==='spin'){ctl.autoRotate=true;targetAz=null}else face(ds.v)}
+ else if(ds.go){location.hash=ds.go;return}else return;render()});
+function face(side){S.view=side;ctl.autoRotate=false;targetAz=side==='front'?0:Math.PI;renderViews()}
+document.addEventListener('change',e=>{if(e.target.id!=='upDes')return;const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const d={t:'تصميمك',k:'img',img,c:'#888',c2:'#888'};DES.push(d);S[S.side]=DES.length-1;render();toast('اترفع التصميم وطبعناه على التيشيرت')};img.src=URL.createObjectURL(f)});
+const _draw=drawDesign;drawDesign=function(c,d,s){if(d&&d.k==='img'){const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);const r=Math.min(c.width*.9/d.img.width,c.height*.9/d.img.height);g.drawImage(d.img,(c.width-d.img.width*r)/2,(c.height-d.img.height*r)/2,d.img.width*r,d.img.height*r);return}_draw(c,d,s)};
+
+// ---------- cart / checkout / track
+const lineOf=()=>({fit:S.fit,col:S.col,front:S.front,back:S.back,ps:S.ps,size:S.size,p:price(),q:1});
+function addCart(){cart.push(lineOf());saveCart();toast('اتضاف للسلة');}
+$('add').onclick=addCart;$('add2').onclick=()=>{addCart();location.hash='cart'};
+const SH=[['عادي · ٢-٣ أيام',60,'القاهرة والجيزة'],['سريع · بكرة',95,'قبل ٩ بالليل']];
+const PAY=[['الدفع عند الاستلام','كاش أو كارت مع المندوب · +١٥ ج.م','COD'],['كارت بنكي','فيزا · ماستركارد · ميزة','CARD'],['فودافون كاش','أو أي محفظة موبايل','WALLET'],['إنستاباي','تحويل فوري من البنك','IPN'],['فوري','ادفع من أي منفذ بالكود','FAWRY']];
+const O={ship:0,pay:0,stage:1};
+const steps=i=>['السلة','الدفع','التتبّع'].map((l,k)=>`<div class="${k<=i?'on':''}"><i></i>${l}</div>`).join('');
+const totals=withPay=>{const sub=cart.reduce((a,x)=>a+x.p*x.q,0),ship=sub>=1000||!sub?0:SH[O.ship][1],cod=withPay&&O.pay===0?15:0;return {sub,ship,cod,tot:sub+ship+cod}};
+const sumHTML=t=>`<div><span class="mute">المجموع</span><span>${fmt(t.sub)} ج.م</span></div><div><span class="mute">الشحن</span><span>${t.ship?fmt(t.ship)+' ج.م':'مجاني'}</span></div>${t.cod?`<div><span class="mute">رسوم الدفع عند الاستلام</span><span>${fmt(t.cod)} ج.م</span></div>`:''}<div class="tot"><span>الإجمالي</span><span>${fmt(t.tot)} ج.م</span></div>`;
+function renderCart(){$('st1').innerHTML=steps(0);const t=totals(false);
+ $('ship').innerHTML=`<div style="font-size:14px;font-weight:600;margin-bottom:8px">${t.sub>=1000?'مبروك! الشحن عليك مجاني':'فاضلك '+fmt(1000-t.sub)+' ج.م وتاخد شحن مجاني'}</div><div class="bar"><i style="width:${Math.min(100,t.sub/10)}%"></i></div>`;
+ $('emptyCart').style.display=cart.length?'none':'block';$('toPay').disabled=!cart.length;
+ const it=$('items');it.innerHTML=cart.map((x,i)=>`<div class="card item"><div class="th" data-th="${i}"></div><div style="flex:1;display:flex;flex-direction:column;gap:3px"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:15px">تيشيرت ${FITS[x.fit].n}</b><b style="font-family:Alexandria;white-space:nowrap">${fmt(x.p*x.q)} ج.م</b></div><span class="mute">${COLS[x.col][0]} · ${SIZES[x.size]} · ${x.front>=0?'أمام: '+DES[x.front].t:''}${x.back>=0?' · ضهر: '+DES[x.back].t:''}</span><div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center"><div class="qty"><button data-dq="${i}" aria-label="قلّل">−</button><b style="min-width:24px;text-align:center">${fmt(x.q)}</b><button data-iq="${i}" aria-label="زوّد">+</button></div><button class="icon" data-rm="${i}" aria-label="امسح"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div></div></div>`).join('');
+ it.querySelectorAll('[data-th]').forEach(e=>{const x=cart[+e.dataset.th];e.append(tileCv(x.front>=0?DES[x.front]:null,COLS[x.col][1],184,216))});
+ $('sum1').innerHTML=sumHTML(t)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.iq){cart[+d.iq].q++}else if(d.dq){cart[+d.dq].q=Math.max(1,cart[+d.dq].q-1)}else if(d.rm){cart.splice(+d.rm,1)}else if(d.sh){O.ship=+d.sh;renderPay();return}else if(d.pay){O.pay=+d.pay;renderPay();return}else return;saveCart();renderCart()});
+$('toPay').onclick=()=>location.hash='checkout';
+function renderPay(){$('st2').innerHTML=steps(1);
+ $('ships').innerHTML=SH.map((s,i)=>`<button class="card" data-sh="${i}" style="text-align:start;${O.ship===i?'box-shadow:inset 0 0 0 1.5px var(--ink)':''}"><b style="display:block;font-size:14px">${s[0]}</b><span class="mute">${fmt(s[1])} ج.م · ${s[2]}</span></button>`).join('');
+ $('pays').innerHTML=PAY.map((p,i)=>`<button class="radio" role="radio" data-pay="${i}" aria-checked="${O.pay===i}"><span class="dot"></span><span style="flex:1"><b style="display:block;font-size:15px;font-weight:600">${p[0]}</b><span class="mute">${p[1]}</span></span><span class="tag">${p[2]}</span></button>`).join('');
+ const t=totals(true);$('sum2').innerHTML=sumHTML(t);$('place').textContent='أكّد الطلب · '+fmt(t.tot)+' ج.م'}
+$('addr').addEventListener('submit',e=>e.preventDefault());
+$('place').onclick=()=>{if(!$('fName').value.trim()||!/^01\d{9}$/.test($('fPhone').value.replace(/\D/g,''))){toast('اكتب اسمك ورقم موبايل مصري صح');return}
+ O.order={n:'LT-'+(24000+Math.floor(Math.random()*900)),items:cart.slice(),name:$('fName').value.trim()};O.stage=1;cart=[];saveCart();location.hash='track'};
+const TL=[['الطلب اتأكد','استلمنا طلبك'],['في المطبعة','بنجهّز الطباعة على تيشيرتاتك'],['فحص الجودة','بنراجع الطباعة والمقاس قطعة قطعة'],['خرج للشحن','مع المندوب'],['وصل','استمتع بقطعتك']];
+function renderTrack(){$('st3').innerHTML=steps(2);const o=O.order;
+ $('okT').textContent=o?`طلبك اتأكد يا ${o.name.split(' ')[0]}`:'مفيش طلب لسه';$('okS').textContent=o?`طلب رقم ${o.n} · هيوصلك خلال ٢-٣ أيام`:'اعمل طلب الأول من الاستوديو';
+ $('tl').innerHTML=TL.map((s,i)=>`<div class="tl ${i<O.stage?'done':i===O.stage?'now':''}"><div class="c"><span class="d"></span>${i<TL.length-1?'<span class="l"></span>':''}</div><div class="t"><b>${s[0]}</b><span class="mute">${s[1]}</span></div></div>`).join('');
+ const p=$('proof');p.innerHTML='';const it=o&&o.items[0];p.append(tileCv(it&&it.front>=0?DES[it.front]:DES[0],it?COLS[it.col][1]:'#141414',144,144))}
+$('adv').onclick=()=>{O.stage=Math.min(TL.length-1,O.stage+1);renderTrack()};
+
+// ---------- try-on
+const tc=$('tryC');let photo=null;
+function drawTry(){if(!photo)return;const box=tc.getBoundingClientRect();tc.width=box.width*2;tc.height=box.height*2;const g=tc.getContext('2d');
+ const r=Math.max(tc.width/photo.width,tc.height/photo.height);g.drawImage(photo,(tc.width-photo.width*r)/2,(tc.height-photo.height*r)/2,photo.width*r,photo.height*r);
+ const d=S.front>=0?DES[S.front]:null;if(!d)return;const t=document.createElement('canvas');t.width=t.height=1024;drawDesign(t,d,1);
+ const s=+$('tS').value*tc.width,x=+$('tX').value*tc.width,y=+$('tY').value*tc.height;g.save();g.globalAlpha=.94;g.globalCompositeOperation=lum(d.c)>.5?'screen':'multiply';g.drawImage(t,x-s/2,y-s/2,s,s);g.globalCompositeOperation='source-over';g.globalAlpha=.9;g.drawImage(t,x-s/2,y-s/2,s,s);g.restore()}
+function onPhoto(f){if(!f)return;const img=new Image();img.onload=()=>{photo=img;$('tryEmpty').style.display='none';$('tryCtl').style.display='flex';const pr=$('tryProg');pr.classList.add('on');let k=0;const iv=setInterval(()=>{k+=4;$('progB').style.width=k+'%';$('progT').textContent=k<40?'بنحلّل الصورة…':k<80?'بنلبّسك التيشيرت…':'بنظبط الإضاءة…';if(k>=100){clearInterval(iv);pr.classList.remove('on');drawTry()}},60)};img.src=URL.createObjectURL(f)}
+$('tryFile').onchange=e=>onPhoto(e.target.files[0]);$('tryFile2').onchange=e=>onPhoto(e.target.files[0]);
+['tX','tY','tS'].forEach(i=>$(i).oninput=drawTry);
+$('tryForget').onclick=()=>{photo=null;tc.getContext('2d').clearRect(0,0,tc.width,tc.height);$('tryEmpty').style.display='flex';$('tryCtl').style.display='none';toast('اتمسحت صورتك')};
+$('toTry').onclick=()=>location.hash='tryon';$('goTry').onclick=()=>location.hash='tryon';$('toCart').onclick=()=>location.hash='cart';
+const READY=['tryon/1.jpg','tryon/2.jpg','tryon/3.jpg'];
+Promise.all(READY.map(u=>fetch(u,{method:'HEAD'}).then(r=>r.ok?u:null).catch(()=>null))).then(ok=>{const have=ok.filter(Boolean);
+ $('ready').innerHTML=have.map(u=>`<img src="${u}" alt="نتيجة تجربة جاهزة" style="flex:none;scroll-snap-align:start;width:180px;aspect-ratio:3/4;object-fit:cover;border-radius:14px">`).join('');
+ $('readyNote').textContent=have.length?'صور اتعملت بالذكاء الاصطناعي على تصاميم لوتس.':'هنا هتظهر صور التجربة الجاهزة أول ما نضيفها للديمو.'});
+
+// ---------- routing
+function route(){const h=location.hash.slice(1)||'studio',v=['studio','cart','checkout','track','tryon'].includes(h)?h:'studio';
+ document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+ if(v==='studio')requestAnimationFrame(resize);if(v==='cart')renderCart();if(v==='checkout')renderPay();if(v==='track')renderTrack();if(v==='tryon')drawTry();window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+render();saveCart();route();
+}
+</script>
+</body>
+</html>

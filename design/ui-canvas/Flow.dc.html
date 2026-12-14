@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>السلة والدفع والتتبع</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800;900&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div dir="rtl" style="position:relative;width:390px;height:844px;overflow:hidden;display:flex;flex-direction:column;background:{{t.bg}};color:{{t.ink}};font-family:'IBM Plex Sans Arabic',sans-serif">
+<sc-if value="{{isImm}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position:absolute;top:70px;left:-20px;font-family:Alexandria;font-weight:900;font-size:120px;line-height:1;color:transparent;-webkit-text-stroke:1.2px {{t.line}};letter-spacing:4px">{{bigWord}}</div></sc-if>
+
+<header style="position:relative;height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 8px">
+<button onClick="{{back}}" aria-label="رجوع" style="width:44px;height:44px;border:0;background:none;color:{{t.ink}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+<div style="flex:1;display:flex;flex-direction:column"><span style="font-family:Alexandria;font-size:10px;font-weight:700;letter-spacing:2px;color:{{t.accent}}">{{eyebrow}}</span><h1 style="margin:0;font-family:Alexandria;font-size:18px;font-weight:700">{{title}}</h1></div>
+<sc-for list="{{themes}}" as="th" hint-placeholder-count="3"><button onClick="{{th.pick}}" aria-label="ثيم {{th.name}}" style="width:26px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center"><span style="width:12px;height:12px;border-radius:50%;background:{{th.dot}};box-shadow:0 0 0 2px {{t.bg}},0 0 0 {{th.bw}} {{t.ink}}"></span></button></sc-for>
+</header>
+
+<div style="position:relative;flex:none;display:flex;align-items:center;gap:6px;padding:0 20px 12px">
+<sc-for list="{{steps}}" as="st" hint-placeholder-count="3"><div style="flex:1;display:flex;flex-direction:column;gap:5px"><div style="height:{{st.h}};border-radius:2px;background:{{st.bar}};clip-path:{{st.clip}}"></div><span style="font-size:11px;font-weight:600;color:{{st.fg}}">{{st.label}}</span></div></sc-for>
+</div>
+
+<div style="position:relative;flex:1;min-height:0;overflow:auto;padding:4px 16px 16px;display:flex;flex-direction:column;gap:12px">
+
+<sc-if value="{{isCart}}" hint-placeholder-val="{{ true }}">
+<div style="border-radius:{{r}};padding:12px 14px;background:{{t.card}};border:1px solid {{t.line}};display:flex;flex-direction:column;gap:8px">
+<div style="font-size:13px;font-weight:600">{{shipMsg}}</div>
+<div style="height:6px;border-radius:3px;background:{{t.line}}"><div style="height:6px;border-radius:3px;width:{{shipW}};background:{{t.accent}}"></div></div>
+</div>
+<sc-for list="{{items}}" as="it" hint-placeholder-count="2">
+<div style="display:flex;gap:12px;border-radius:{{r}};padding:10px;background:{{t.card}};border:1px solid {{it.bd}}">
+<div style="flex:none;width:88px;height:104px;border-radius:12px;overflow:hidden"><dc-import name="DesignTile" d="{{it.d}}" bg="{{it.shirt}}" w="{{ 88 }}" h="{{ 104 }}" hint-size="88px,104px"></dc-import></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+<div style="display:flex;justify-content:space-between;gap:8px"><span style="font-weight:700;font-size:14px">{{it.name}}</span><span style="font-family:Alexandria;font-weight:700;font-size:14px;white-space:nowrap">{{it.price}} ج.م</span></div>
+<span style="font-size:12px;color:{{t.muted}}">{{it.spec}}</span>
+<sc-if value="{{isHero}}" hint-placeholder-val="{{ false }}"><span style="font-family:Alexandria;font-size:10px;font-weight:800;letter-spacing:1px;color:{{it.rc}}">{{it.rar}}</span></sc-if>
+<div style="margin-top:auto;display:flex;align-items:center;justify-content:space-between">
+<div style="display:flex;align-items:center;border:1px solid {{t.line}};border-radius:10px"><button onClick="{{it.dec}}" aria-label="قلّل" style="width:36px;height:34px;border:0;background:none;color:{{t.ink}};font-size:16px">−</button><span style="min-width:22px;text-align:center;font-family:Alexandria;font-weight:700;font-size:13px">{{it.qty}}</span><button onClick="{{it.inc}}" aria-label="زوّد" style="width:36px;height:34px;border:0;background:none;color:{{t.ink}};font-size:16px">+</button></div>
+<div style="display:flex;gap:2px"><button style="border:0;background:none;color:{{t.muted}};font-size:12px;height:34px;padding:0 6px;text-decoration:underline">عدّل التصميم</button><button onClick="{{it.del}}" aria-label="امسح" style="width:34px;height:34px;border:0;background:none;color:{{t.muted}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+</div>
+</div>
+</div>
+</sc-for>
+<div style="display:flex;align-items:center;gap:10px;border-radius:{{r}};padding:12px 14px;background:{{t.accentSoft}};color:{{t.ink}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6 1"/></svg><span style="flex:1;font-size:13px;font-weight:600">زوّد تيشيرت تالت ووفّر ١٥٪ على الطلب كله</span></div>
+<div style="display:flex;gap:8px"><div style="flex:1;height:46px;border-radius:12px;border:1px dashed {{t.line}};display:flex;align-items:center;padding:0 14px;font-size:13px;color:{{t.muted}}">عندك كود خصم؟</div><button style="height:46px;padding:0 18px;border-radius:12px;border:1px solid {{t.line}};background:none;color:{{t.ink}};font-weight:700">طبّق</button></div>
+</sc-if>
+
+<sc-if value="{{isPay}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:14px">التوصيل لـ</h2><button style="border:0;background:none;color:{{t.muted}};font-size:12px;text-decoration:underline;height:32px">عنوان جديد</button></div>
+<div style="display:flex;gap:12px;border-radius:{{r}};padding:14px;background:{{t.card}};border:1.5px solid {{t.ink}}">
+<svg style="flex:none;margin-top:2px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-weight:700;font-size:14px">البيت · أحمد مصطفى</span><span style="font-size:12px;color:{{t.muted}};line-height:1.6">٢٤ شارع مصدق، الدقي، الجيزة · الدور ٣ شقة ٧<br>٠١٠ ٢٣٤٥ ٦٧٨٩</span></div>
+<button style="border:0;background:none;color:{{t.ink}};font-size:12px;font-weight:700;height:32px">تعديل</button>
+</div>
+<h2 style="margin:4px 0 0;font-size:14px">ميعاد التوصيل</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><sc-for list="{{ships}}" as="sh" hint-placeholder-count="2"><button onClick="{{sh.pick}}" style="text-align:right;border:0;border-radius:{{r}};padding:10px 12px;background:{{t.card}};box-shadow:inset 0 0 0 {{sh.bw}} {{sh.ring}};color:{{t.ink}};display:flex;flex-direction:column;gap:2px"><span style="font-weight:700;font-size:13px">{{sh.n}}</span><span style="font-size:11px;color:{{t.muted}}">{{sh.d}}</span></button></sc-for></div>
+<h2 style="margin:4px 0 0;font-size:14px">طريقة الدفع</h2>
+<div role="radiogroup" aria-label="طريقة الدفع" style="display:flex;flex-direction:column;border-radius:{{r}};background:{{t.card}};border:1px solid {{t.line}};overflow:hidden">
+<sc-for list="{{pays}}" as="p" hint-placeholder-count="5"><button role="radio" aria-checked="{{p.on}}" onClick="{{p.pick}}" style="display:flex;align-items:center;gap:12px;text-align:right;border:0;border-bottom:1px solid {{t.line}};background:{{p.bg}};color:{{t.ink}};min-height:52px;padding:0 14px">
+<span style="flex:none;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 {{p.dot}} {{t.ink}},inset 0 0 0 1.5px {{t.muted}}"></span>
+<span style="flex:1;display:flex;flex-direction:column"><span style="font-weight:600;font-size:14px">{{p.n}}</span><span style="font-size:11px;color:{{t.muted}}">{{p.d}}</span></span>
+<span style="font-family:Alexandria;font-size:10px;font-weight:700;color:{{t.muted}};border:1px solid {{t.line}};border-radius:6px;padding:2px 6px">{{p.tag}}</span>
+</button></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isTrack}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:14px;border-radius:{{r}};padding:16px;background:{{t.card}};border:1px solid {{t.line}}">
+<div style="flex:none;width:52px;height:52px;border-radius:50%;background:{{t.accent}};color:{{t.onAccent}};display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-family:Alexandria;font-weight:700;font-size:16px">{{doneTitle}}</span><span style="font-size:12px;color:{{t.muted}}">طلب رقم LT-24817 · هيوصلك الخميس ١٨ ديسمبر</span></div>
+</div>
+<sc-if value="{{isHero}}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:10px;border-radius:{{r}};padding:10px 14px;border:1px solid #F5A524;color:#F5A524;font-size:13px;font-weight:700"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4.5 2 7.5L12 17l-6.5 4 2-7.5L2 9h7z"/></svg>اتفتحت شارة «أول طلب» · +٢٥٠ نقطة</div></sc-if>
+<div style="border-radius:{{r}};padding:16px;background:{{t.card}};border:1px solid {{t.line}};display:flex;flex-direction:column">
+<sc-for list="{{track}}" as="tr" hint-placeholder-count="5"><div style="display:flex;gap:12px"><div style="display:flex;flex-direction:column;align-items:center"><span style="width:16px;height:16px;flex:none;border-radius:50%;background:{{tr.dotBg}};box-shadow:0 0 0 {{tr.halo}} {{t.accentSoft}}"></span><span style="width:2px;flex:1;min-height:26px;background:{{tr.line}}"></span></div><div style="flex:1;display:flex;flex-direction:column;gap:1px;padding-bottom:12px;margin-top:-2px"><div style="display:flex;justify-content:space-between"><span style="font-weight:{{tr.fw}};font-size:14px;color:{{tr.fg}}">{{tr.n}}</span><span style="font-size:11px;color:{{t.muted}}">{{tr.time}}</span></div><span style="font-size:12px;color:{{t.muted}}">{{tr.d}}</span></div></div></sc-for>
+</div>
+<div style="display:flex;gap:12px;align-items:center;border-radius:{{r}};padding:12px;background:{{t.card}};border:1px solid {{t.line}}">
+<div style="flex:none;width:72px;height:72px;border-radius:10px;overflow:hidden"><dc-import name="DesignTile" d="{{proof}}" bg="#151515" w="{{ 72 }}" h="{{ 72 }}" hint-size="72px,72px"></dc-import></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-weight:700;font-size:13px">ملف الطباعة اتبعت للمطبعة</span><span style="font-size:12px;color:{{t.muted}}">٣٠٠ DPI · اتراجع واتظبطت الألوان على الأسود</span></div>
+</div>
+<div style="display:flex;gap:8px"><button style="flex:1;height:46px;border-radius:12px;border:1px solid {{t.line}};background:none;color:{{t.ink}};font-weight:600;font-size:13px">كلّمنا واتساب</button><button style="flex:1;height:46px;border-radius:12px;border:1px solid {{t.line}};background:none;color:{{t.muted}};font-weight:600;font-size:13px">إلغاء الطلب</button></div>
+</sc-if>
+</div>
+
+<div style="position:relative;flex:none;padding:12px 16px 20px;background:{{t.card}};border-top:1px solid {{t.line}};display:flex;flex-direction:column;gap:10px">
+<sc-if value="{{showSum}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:4px;font-size:13px"><sc-for list="{{sum}}" as="sm" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;color:{{sm.fg}};font-weight:{{sm.fw}}"><span>{{sm.l}}</span><span style="font-family:Alexandria">{{sm.v}}</span></div></sc-for></div></sc-if>
+<button onClick="{{cta}}" style="height:54px;border:0;border-radius:{{ctaR}};background:{{ctaBg}};color:{{ctaFg}};font-family:Alexandria;font-size:15px;font-weight:700;clip-path:{{ctaClip}}">{{ctaLabel}}</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["atelier","hero","immersive"],"default":"atelier"},"screen":{"editor":"enum","options":["cart","pay","track"],"default":"cart"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p){super(p);this.state={th:null,scr:null,q:[1,1],gone:[false,false],ship:0,pay:0};}
+lum(h){const n=parseInt(h.slice(1,7),16);const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(n>>16&255)+0.7152*f(n>>8&255)+0.0722*f(n&255);}
+ratio(a,b){const x=this.lum(a),y=this.lum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
+TH(){return {
+lotus:{name:'لوتس',dot:'#B8862F',bg:'#F3EEE5',surface:'#FFFFFF',stage:'#E9E2D6',tile:'#F7F3EC',ink:'#17140F',muted:'#6B6152',line:'#E2D8C7',accent:'#8C6420',onAccent:'#FFFFFF',form:'#F4F0EA',rim:'#FFD9A0',glass:'#FFFFFFE0'},
+nile:{name:'النيل',dot:'#5EE0D6',bg:'#0A1020',surface:'#0F182B',stage:'#0D1628',tile:'#16223A',ink:'#EEF2F8',muted:'#96A5BC',line:'#1E2A44',accent:'#5EE0D6',onAccent:'#04201D',form:'#D8DEE8',rim:'#5EE0D6',glass:'#0F182BE0'},
+street:{name:'فولت',dot:'#C6FF00',bg:'#0A0A0A',surface:'#141414',stage:'#101010',tile:'#1C1C1C',ink:'#F5F5F5',muted:'#A3A3A3',line:'#262626',accent:'#C6FF00',onAccent:'#0A0A0A',form:'#E5E5E5',rim:'#C6FF00',glass:'#141414E0'}};}
+DS(){return [{t:'مش فاضي',sub:'NOT AVAILABLE',k:'stack',c:'#F2F2F2',c2:'#C6FF00',r:'r'},{t:'القاهرة',sub:'CAIRO · EST 969',k:'badge',c:'#E8B04A',c2:'#E8B04A',r:'l'},{t:'لوتس',sub:'ELEGANCE & SIMPLICITY',k:'lotus',c:'#C9A24A',c2:'#C9A24A',r:'l'},{t:'كله هيعدي',sub:'THIS TOO SHALL PASS',k:'stack',c:'#F2F2F2',c2:'#FF6B5B',r:'c'},{t:'ابن النيل',sub:'SON OF THE NILE',k:'sunset',c:'#F2F2F2',c2:'#F5A524',r:'r'},{t:'صباح الفل',sub:'GOOD MORNING CAIRO',k:'stack',c:'#FF7AA2',c2:'#F2F2F2',r:'c'},{t:'GAME ON',sub:'يلا بينا',k:'stack',c:'#9B7BFF',c2:'#C6FF00',r:'r'},{t:'بحري',sub:'ALEXANDRIA',k:'badge',c:'#6EC6EE',c2:'#6EC6EE',r:'c'},{t:'فرعون',sub:'PHARAOH MODE',k:'sunset',c:'#E8C14A',c2:'#D23A3A',r:'l'}];}
+CS(){return [['أسود','#151515'],['أبيض','#F7F7F5'],['كحلي','#1C2A48'],['بيج','#E6D9C2'],['نبيتي','#6E1F2B'],['زيتي','#4B5A2A'],['رمادي','#9AA0A6'],['سكاي','#A9CDEB']];}
+FITS(){return [['regular','عادي','قصّة مريحة مظبوطة على الجسم',0],['oversize','أوفر سايز','واسع ونازل من الكتف — ستايل الشارع',60],['slim','سليم فيت','لازق شوية، مناسب للجيم والخروج',0]];}
+FABS(){return [['قطن مصري ١٠٠٪','١٨٠ جرام · ناعم وبيتنفّس',0],['قطن ممشّط تقيل','٢٤٠ جرام · بيقعد في اللبس',80],['دراي فيت','رياضي · بينشف بسرعة',40]];}
+
+renderVals(){
+const v=this.props.variant||'atelier',TT=this.TH(),s=this.state,set=o=>this.setState(o);
+const key=s.th||{atelier:'lotus',hero:'nile',immersive:'street'}[v],t0=TT[key];
+const t={...t0,card:v==='immersive'?t0.glass:t0.surface,accentSoft:t0.accent+'22'};
+const scr=s.scr||this.props.screen||'cart',fmt=n=>n.toLocaleString('ar-EG'),D=this.DS();
+const base=[{name:'تيشيرت أوفر سايز',spec:'أسود · XL · قطن ممشّط تقيل · أمام وضهر',p:549,shirt:'#151515',d:D[0],r:'r'},{name:'تيشيرت عادي',spec:'بيج · M · قطن مصري ١٠٠٪ · أمام بس',p:379,shirt:'#E6D9C2',d:{...D[2],c:'#8C6420',c2:'#8C6420'},r:'l'}];
+const RAR={c:['COMMON','#9AA4B2'],r:['RARE','#4FA3FF'],l:['LEGENDARY','#F5A524']};
+const sub=base.reduce((a,x,i)=>a+(s.gone[i]?0:x.p*s.q[i]),0),free=1000;
+const shipFee=sub>=free?0:(s.ship===1?95:60),cod=s.pay===0?15:0,total=sub+shipFee+(scr!=='cart'?cod:0);
+const R=v==='hero'?'10px':v==='immersive'?'22px':'14px';
+const labels={atelier:{cart:['LOTUS · السلة','سلّتك'],pay:['خطوة ٢ من ٣','الدفع والتوصيل'],track:['شكرًا ليك','تتبّع طلبك']},
+hero:{cart:['MISSION 01 · INVENTORY','الشنطة'],pay:['MISSION 02 · CHECKOUT','جهّز الدفع'],track:['MISSION 03 · QUEST LOG','رحلة طلبك']},
+immersive:{cart:['YOUR DROP','السلة'],pay:['SECURE PAY','الدفع'],track:['ON THE WAY','طلبك ماشي']}}[v][scr];
+const order=['cart','pay','track'],si=order.indexOf(scr);
+const go=x=>()=>set({scr:x});
+const pays=[['الدفع عند الاستلام','كاش أو كارت مع المندوب · +١٥ ج.م','COD'],['كارت بنكي','فيزا · ماستركارد · ميزة','CARD'],['فودافون كاش','أو أي محفظة موبايل','WALLET'],['إنستاباي','تحويل فوري من البنك','IPN'],['فوري','ادفع من أي منفذ فوري بالكود','FAWRY']];
+const tr=[['الطلب اتأكد','استلمنا طلبك والدفع','١٠:٤٢ ص'],['في المطبعة','بنجهّز الطباعة على تيشيرتاتك','دلوقتي'],['فحص الجودة','بنراجع الطباعة والمقاس قطعة قطعة','—'],['خرج للشحن','مع المندوب في الجيزة','—'],['وصل','استمتع بقطعتك','—']];
+const cur=1,hero=v==='hero';
+return {t,r:R,isImm:v==='immersive',isHero:hero,bigWord:{cart:'CART',pay:'PAY',track:'TRACK'}[scr],eyebrow:labels[0],title:labels[1],
+themes:Object.keys(TT).map(k=>({name:TT[k].name,dot:TT[k].dot,bw:k===key?'3.5px':'0px',pick:()=>set({th:k})})),
+steps:['السلة','الدفع','التتبّع'].map((l,i)=>({label:l,fg:i<=si?t.ink:t.muted,bar:i<=si?t.accent:t.line,h:hero?'8px':'4px',clip:hero?'polygon(0 0,96% 0,100% 50%,96% 100%,0 100%,4% 50%)':'none'})),
+isCart:scr==='cart',isPay:scr==='pay',isTrack:scr==='track',back:si>0?go(order[si-1]):()=>{},
+shipMsg:sub>=free?'مبروك! الشحن عليك مجاني':'فاضلك '+fmt(free-sub)+' ج.م وتاخد شحن مجاني',shipW:Math.min(100,Math.round(sub/free*100))+'%',
+items:base.map((x,i)=>({...x,price:fmt(x.p*s.q[i]),qty:fmt(s.q[i]),rar:RAR[x.r][0],rc:RAR[x.r][1],bd:hero?RAR[x.r][1]+'88':t.line,
+inc:()=>{const q=[...s.q];q[i]++;set({q});},dec:()=>{const q=[...s.q];q[i]=Math.max(1,q[i]-1);set({q});},del:()=>{const g=[...s.gone];g[i]=true;set({gone:g});}})).filter((x,i)=>!s.gone[i]),
+ships:[['عادي · ٢-٣ أيام','٦٠ ج.م · القاهرة والجيزة'],['سريع · بكرة','٩٥ ج.م · قبل ٩ بالليل']].map((x,i)=>({n:x[0],d:sub>=free&&i===0?'مجاني على طلبك':x[1],bw:s.ship===i?'1.5px':'1px',ring:s.ship===i?t.ink:t.line,pick:()=>set({ship:i})})),
+pays:pays.map((x,i)=>({n:x[0],d:x[1],tag:x[2],on:s.pay===i?'true':'false',dot:s.pay===i?'5px':'0px',bg:s.pay===i?t.accentSoft:'transparent',pick:()=>set({pay:i})})),
+doneTitle:hero?'المهمة اتقبلت! طلبك اتأكد':'طلبك اتأكد يا أحمد',
+track:tr.map((x,i)=>({n:x[0],d:x[1],time:x[2],dotBg:i<=cur?t.accent:t.line,halo:i===cur?'5px':'0px',line:i<cur?t.accent:(i===tr.length-1?'transparent':t.line),fw:i===cur?700:500,fg:i<=cur?t.ink:t.muted})),
+proof:D[0],showSum:scr!=='track',
+sum:[['المجموع',fmt(sub)+' ج.م',t.muted,400],['الشحن',shipFee?fmt(shipFee)+' ج.م':'مجاني',t.muted,400],...(scr==='pay'&&cod?[['رسوم الدفع عند الاستلام',fmt(cod)+' ج.م',t.muted,400]]:[]),['الإجمالي',fmt(total)+' ج.م',t.ink,700]].map(x=>({l:x[0],v:x[1],fg:x[2],fw:x[3]})),
+cta:scr==='cart'?go('pay'):scr==='pay'?go('track'):go('cart'),
+ctaLabel:scr==='cart'?(hero?'كمّل المهمة · الدفع':'كمّل للدفع'):scr==='pay'?(hero?'READY · أكّد الطلب':'أكّد الطلب · '+fmt(total)+' ج.م'):(hero?'صمّم بطل جديد':'صمّم تيشيرت تاني'),
+ctaBg:v==='atelier'?t.ink:t.accent,ctaFg:v==='atelier'?t.bg:t.onAccent,ctaR:v==='immersive'?'999px':hero?'0':'14px',
+ctaClip:hero?'polygon(0 0,94% 0,100% 50%,94% 100%,0 100%,6% 50%)':'none'};
+}
+}
+</script>
+</body>
+</html>
