@@ -3,7 +3,7 @@ python make_garment.py <polo|hoodie> <out.glb> [frames] [arm_deg] [render]
 --- based on: Full pipeline: sewing pattern -> Blender cloth drape on mannequin -> welded, smoothed, thick garment
 with pattern-space UVs, detail normal map, AO + rib attributes -> GLB.
 python make_tee.py <fit> <out.glb> [frames] [arm_deg] [render]"""
-import bpy, bmesh, sys, time, os, numpy as np, math, mathutils, subprocess
+import bpy, os, bmesh, sys, time, os, numpy as np, math, mathutils, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pattern2 import build
 from nmap2 import make as make_nmap, rib_mask
@@ -41,7 +41,7 @@ bpy.ops.wm.ply_import(filepath=BODY); body = bpy.context.selected_objects[0]
 body.modifiers.new('col', 'COLLISION')
 body.collision.thickness_outer = 0.004; body.collision.cloth_friction = 3; body.collision.damping = 0.5
 cols = [body]
-if HOOD:
+if HOOD and os.environ.get('HOOD_DOWN') != '1':
     bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, radius=1, location=(0, 0.0, 1.75)); head = bpy.context.object
     head.scale = (0.078, 0.098, 0.115); bpy.ops.object.transform_apply(scale=True)
     head.modifiers.new('col', 'COLLISION'); head.collision.thickness_outer = 0.004; head.collision.cloth_friction = 3; head.collision.damping = 0.5
@@ -239,6 +239,63 @@ if M.get('collar'):
     bpy.ops.object.select_all(action='DESELECT'); co_.select_set(True); bpy.context.view_layer.objects.active = co_
     sdc = co_.modifiers.new('thick', 'SOLIDIFY'); sdc.thickness = TH; sdc.offset = 1.0; sdc.use_rim = True; sdc.use_even_offset = True
     bpy.ops.object.modifier_apply(modifier='thick'); JOIN.append(co_)
+pockets = [d for d in M.get('details', []) if d[0] == 'pocket']
+if pockets:
+    # real kangaroo pocket: a second fabric layer that follows the draped front, built in pattern space
+    import pattern as pat_
+    from matplotlib.path import Path as MPath
+    from scipy.spatial import cKDTree as KD_
+    _, pn_, (y0, y1, hwb, hwt, yo) = pockets[0]
+    ext_ = M['ext']; ox_, oy_ = M['offs'][pn_]
+    uvL = bmg.loops.layers.uv.active
+    tris = []; tuv = []
+    for f_ in bmg.faces:
+        uvs = [l_[uvL].uv.copy() for l_ in f_.loops]
+        if len(uvs) != 3: continue
+        tris.append(f_); tuv.append([(u.x * ext_ - ox_, u.y * ext_ - oy_) for u in uvs])
+    tuv = np.array(tuv); cen_ = tuv.mean(1); kdt = KD_(cen_)
+    def locate(pt):
+        for k in kdt.query(pt, 16)[1]:
+            a_, b_, c_ = tuv[k]; T = np.array([b_ - a_, c_ - a_]).T
+            try: l2 = np.linalg.solve(T, pt - a_)
+            except np.linalg.LinAlgError: continue
+            w = np.array([1 - l2.sum(), l2[0], l2[1]])
+            if w.min() > -1e-3:
+                vs = [l_.vert for l_ in tris[k].loops]
+                p = sum((vs[i].co * float(w[i]) for i in range(3)), Vector()); nn = sum((vs[i].normal * float(w[i]) for i in range(3)), Vector()).normalized()
+                return p, nn
+        return None
+    Ep = {'pbot': np.array([[-hwb, y0], [hwb, y0]]), 'psR': np.array([[hwb, y0], [hwb, yo]]), 'poR': np.array([[hwb, yo], [hwt, y1]]),
+          'ptop': np.array([[hwt, y1], [-hwt, y1]]), 'poL': np.array([[-hwt, y1], [-hwb, yo]]), 'psL': np.array([[-hwb, yo], [-hwb, y0]])}
+    op_ = ['pbot', 'psR', 'poR', 'ptop', 'poL', 'psL']
+    Hs = pat_.H; pat_.H = 0.006
+    cnt = {k: max(3, int(round(pat_.length(Ep[k]) / 0.006)) + 1) for k in op_}
+    pp, ptri, pei = pat_.mesh_panel(op_, Ep, cnt); pat_.H = Hs
+    sewnP = np.vstack([pat_.resample(Ep[k], 200) for k in ('pbot', 'psR', 'ptop', 'psL')]); openP = np.vstack([pat_.resample(Ep[k], 200) for k in ('poR', 'poL')])
+    ds_ = KD_(sewnP).query(pp)[0]; do_ = KD_(openP).query(pp)[0]
+    def sst_(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+    lift = TH + 0.0004 + 0.0045 * sst_(0.0, 0.015, ds_) + 0.002 * np.exp(-(do_ / 0.012) ** 2) * sst_(0.0, 0.01, ds_)
+    pm = bmesh.new(); puv = pm.loops.layers.uv.new('UVMap'); pm.verts.layers.float.new('_rib')
+    pv = []; okk = np.ones(len(pp), bool)
+    for i, q in enumerate(pp):
+        r_ = locate(q)
+        if r_ is None: okk[i] = False; pv.append(None); continue
+        pv.append(pm.verts.new(r_[0] + r_[1] * float(lift[i])))
+    nrm_ref = []
+    for t_ in ptri:
+        if not okk[t_].all(): continue
+        try: f_ = pm.faces.new([pv[j] for j in t_])
+        except ValueError: continue
+        for l_, j in zip(f_.loops, t_): l_[puv].uv = ((pp[j][0] + ox_) / ext_, (pp[j][1] + oy_) / ext_)
+    pm.normal_update()
+    if sum(f_.normal.y for f_ in pm.faces) > 0: bmesh.ops.reverse_faces(pm, faces=pm.faces[:])   # face the front (-y)
+    print('pocket verts', len(pm.verts), 'unlocated', int((~okk).sum()))
+    pme = bpy.data.meshes.new('pocket'); pm.to_mesh(pme); pm.free()
+    po_ = bpy.data.objects.new('pocket', pme); sc.collection.objects.link(po_)
+    for pl in pme.polygons: pl.use_smooth = True
+    bpy.ops.object.select_all(action='DESELECT'); po_.select_set(True); bpy.context.view_layer.objects.active = po_
+    sdp = po_.modifiers.new('thick', 'SOLIDIFY'); sdp.thickness = 0.003; sdp.offset = 1.0; sdp.use_rim = True
+    bpy.ops.object.modifier_apply(modifier='thick'); JOIN.append(po_)
 bmg.free()
 if len(trim.verts):
     bmesh.ops.triangulate(trim, faces=trim.faces[:]); tm = bpy.data.meshes.new('trim'); trim.to_mesh(tm); trim.free()

@@ -1,7 +1,8 @@
 """Patterns for polo and hoodie (extra pieces: collar, hood, waistband, cuffs).
 Same output contract as pattern.build plus: REST (rest-shape coords), meta['classes'], meta['ribfull'],
 meta['details'] (normal-map details) and meta['extras'] (buttons / drawstrings anchors)."""
-import numpy as np
+import numpy as np, os
+HOOD_DOWN = os.environ.get('HOOD_DOWN') == '1'   # experimental hood-down drape (not used for the shipped model)
 from pattern import bez, resample, length, mesh_panel, sleeve_outline
 
 def spec(kind):
@@ -121,6 +122,15 @@ def build(kind='polo', arm_deg=50):
         return np.stack([rad * np.sin(phi), -rad * np.cos(phi) + 0.005, z], 1)
     def place_hood(p, sg):
         a, b = p[:, 0], p[:, 1]
+        if HOOD_DOWN:
+            # hood down: a hood-up shell around the neckline that is tipped backwards more and more with
+            # height, so it starts as a loose fold lying over the upper back (no head to hold it up)
+            a2 = lnF + lnB; phi = np.clip(a / a2, 0, 1.15) * np.pi
+            r = 0.095 + 0.03 * np.clip(b / 0.2, 0, 1)
+            x = sg * r * np.sin(phi); y = -r * np.cos(phi) + 0.01; z = b
+            th_ = np.radians(165) * np.clip(b / 0.22, 0, 1) ** 1.2
+            yp, zp = 0.13, 0.0; dy, dz = y - yp, z - zp
+            return np.stack([x, yp + dy * np.cos(th_) + dz * np.sin(th_), 1.515 + zp - dy * np.sin(th_) + dz * np.cos(th_)], 1)
         return np.stack([sg * (0.11 + 0.0 * a), -0.11 + a, 1.505 + b], 1)
     V = []; F = []; FL = []; REST = []; off = {}; base = 0
     for name, ((p, tri, ei), order, E) in panels.items():
