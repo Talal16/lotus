@@ -22,6 +22,8 @@
 | `docs/SHARE_VOTE.md` | إزاي التصميم بقى لعبة، وإزاي الشير والتصويت شغالين، وإزاي نشغّلهم بجد |
 | `demo/lotus-track.js` + `mcp/src/tiktok.ts` | TikTok Pixel و Events API: تتبّع بعد الموافقة، ونفس `event_id` من المتصفح والسيرفر |
 | `docs/TIKTOK.md` | فيديو تيك توك من الاستوديو، والـ Pixel، وإزاي نشغّلهم |
+| `demo/brand.js` | الثيمات: لوتس، والتصميم الرابع T-BOX · تي بوكس (`?brand=tbox` أو زرار 🎨 في الهيدر) |
+| `docs/BRAND_TBOX.md` · `assets/brand/tbox/` | هوية تي بوكس: الألوان، والخطوط، واللوجو، والتباين |
 | `demo/play.html` | لعبة «ساحة الألوان»: باتل رويال سهلة بالألوان، ١٦ لاعب، ماتش ٣ دقايق، موبايل وكمبيوتر |
 | `docs/GAME_DESIGN.md` | خطة اللعبة: القصة، والمواسم السبعة، والاقتصاد، والأونلاين |
 | `design/ui-canvas/` | نماذج الـ UI: ٣ قصص × ٣ ثيمات، ونسخ الموبايل، وشاشات السلة والدفع والتتبع |
@@ -57,6 +59,14 @@ python3 -m http.server 8000
 | الاستوديو | اختار التصاميم | اللينك جاهز | التصويت | النتايج |
 |---|---|---|---|---|
 | ![](docs/screens/studio-game-xp.jpg) | ![](docs/screens/studio-share-pick.jpg) | ![](docs/screens/studio-share-link.jpg) | ![](docs/screens/vote-mobile.jpg) | ![](docs/screens/vote-results-mobile.jpg) |
+
+## التصميم الرابع: T-BOX · تي بوكس
+
+ثيم كامل بالدهبي والأسود والكريمي، والاسم بالعربي في الهيدر. افتح أي صفحة بـ `?brand=tbox`. التفاصيل في `docs/BRAND_TBOX.md`.
+
+| الاستوديو | موبايل | اللعبة | المدير |
+|---|---|---|---|
+| ![](docs/screens/tbox-studio.jpg) | ![](docs/screens/tbox-studio-mobile.jpg) | ![](docs/screens/tbox-game-lobby.jpg) | ![](docs/screens/tbox-admin.jpg) |
 
 ## فيديو تيك توك
 

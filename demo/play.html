@@ -6,6 +6,7 @@
 <meta name="lotus-api" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>LOTUS · ساحة الألوان</title>
+<script src="brand.js"></script>
 <meta name="theme-color" content="#1d1b18">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;800;900&family=Cairo:wght@500;700;800&display=swap" rel="stylesheet">
@@ -353,7 +354,7 @@ function makeCrates(){for(const c of crates){scene.remove(c.m)}crates=[];
 function newMatch(){
  for(const f of fighters)f.remove();fighters=[];projs=[];feedN=0;$('feed').innerHTML='';endShown=false;
  const D=DIFF[diff];
- player=new Fighter({name:my.name||'إنت',g:'f',color:my.color,text:my.text||'LOTUS',bot:false,design:myDesign()});fighters.push(player);
+ player=new Fighter({name:my.name||'إنت',g:'f',color:my.color,text:my.text||(window.BRAND||{}).name||'LOTUS',bot:false,design:myDesign()});fighters.push(player);
  const p0=freeSpot(1.5,70);player.pos.set(p0.x,48,p0.z);player.vy=-7.5;camYaw=Math.atan2(-p0.x,-p0.z);camPitch=.45;
  const names=[...NAMES].sort(()=>Math.random()-.5),cols=BOTC.filter(c=>c!==my.color).sort(()=>Math.random()-.5);
  for(let i=0;i<D.bots;i++){const [n,g]=names[i];const b=new Fighter({name:n,g,color:cols[i],text:n,bot:true,preset:Math.random()<.45?Math.floor(Math.random()*9):-1});const s=freeSpot(1.5);b.pos.set(s.x,rnd(38,52),s.z);b.vy=rnd(-8,-7);b.ai.err=rnd(...D.err);b.yaw=Math.random()*7;fighters.push(b)}
@@ -527,7 +528,7 @@ function endMatch(win){if(endShown)return;endShown=true;
 const myDesign=()=>my.design?Art.designs.get(my.design):null;
 {const a=Art.designs.active();if(a&&my.designFor!==a.id){my.design=a.id;my.designFor=a.id}if(my.design&&!Art.designs.get(my.design))my.design=''}
 const lobbyHero=new Fighter({name:'',g:'f',color:my.color,text:my.text,bot:false,design:myDesign()});lobbyHero.air=false;lobbyHero.glider.visible=false;lobbyHero.pos.set(0,0,-9);
-function rebuildHero(){lobbyHero.remove();const h=new Fighter({name:'',g:'f',color:my.color,text:my.text||'LOTUS',bot:false,design:myDesign()});h.air=false;h.glider.visible=false;h.pos.set(0,0,-9);Object.assign(lobbyHero,{g:h.g,pos:h.g.position,shirtM:h.shirtM,legL:h.legL,legR:h.legR,armL:h.armL,armR:h.armR,shadow:h.shadow,base:h.base})}
+function rebuildHero(){lobbyHero.remove();const h=new Fighter({name:'',g:'f',color:my.color,text:my.text||(window.BRAND||{}).name||'LOTUS',bot:false,design:myDesign()});h.air=false;h.glider.visible=false;h.pos.set(0,0,-9);Object.assign(lobbyHero,{g:h.g,pos:h.g.position,shirtM:h.shirtM,legL:h.legL,legR:h.legR,armL:h.armL,armR:h.armR,shadow:h.shadow,base:h.base})}
 function paintDrail(){const a=Art.designs.list(),el=$('drail');
  el.innerHTML=`<button data-dz="" aria-pressed="${!my.design}" aria-label="تيشيرت الساحة">تيشيرت<br>الساحة</button>`+a.map(r=>`<button data-dz="${r.id}" aria-pressed="${my.design===r.id}" aria-label="${r.name}"></button>`).join('')+`<a href="index.html#studio">+ صمّم<br>تيشيرت</a>`;
  el.querySelectorAll('[data-dz]').forEach(b=>{if(b.dataset.dz)b.append(Art.mockup(Art.designs.get(b.dataset.dz),{w:136,h:136}));b.onclick=()=>{my.design=b.dataset.dz;paintDrail();rebuildHero()}});

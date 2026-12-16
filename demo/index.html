@@ -7,6 +7,7 @@
 <meta name="lotus-api" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LOTUS — صمّم تيشيرتك</title>
+<script src="brand.js"></script>
 <meta name="claude:search" content="ديمو تفاعلي لتطبيق تصميم تيشيرتات: تيشيرت ثلاثي الأبعاد واقعي بأسلوب المانيكان الشفاف بيلف، تختار القصّة واللون والتصميم على الأمام والضهر وتشوفه مطبوع على القماش. فيه سلة ودفع بطرق مصرية وتتبّع للطلب وشاشة جرّبه على صورتك. شبه متجر ملابس مخصصة على الموبايل.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -471,11 +472,11 @@ $('shGo').onclick=async()=>{const recs=pick.map(designs.get).filter(Boolean),q=$
   else{const id=uid();poll={id,url:new URL('vote.html#p='+encodePoll({id,q,by,d:recs}),location.href).href}}}
  catch(e){toast('معرفناش نعمل الرابط، جرّب تاني');$('shGo').disabled=false;return}
  const all=myPolls();all.unshift({...poll,q,n:recs.length,at:Date.now()});try{localStorage.setItem('lotus-polls',JSON.stringify(all.slice(0,20)))}catch{}
- shareUrl=poll.url;shareText=`${q}\nصمّمت ${recs.length>1?fmt(recs.length)+' تيشيرتات':'تيشيرت'} على لوتس، قولّي رأيك (من غير تسجيل):`;
+ shareUrl=poll.url;shareText=`${q}\nصمّمت ${recs.length>1?fmt(recs.length)+' تيشيرتات':'تيشيرت'} على ${BR.ar}، قولّي رأيك (من غير تسجيل):`;
  $('shLink').value=poll.url;$('shOpen').href=poll.url;$('shStep1').hidden=true;$('shStep2').hidden=false;$('shGo').disabled=false;
  $('shDemo').hidden=!!API;track('CreatePoll',{content_type:'product_group',content_id:poll.id});if(!GS.done.share){GS.done.share=1;gsave();setTimeout(()=>{confetti(140);addXP(80,'مهمة خلصت: شير وخد رأي الناس')},200)}else confetti(80);render()};
 let shareUrl='',shareText='';
-$('shNative').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'LOTUS',text:shareText,url:shareUrl})}catch{}}else{$('shCopy').click()}};
+$('shNative').onclick=async()=>{if(navigator.share){try{await navigator.share({title:BR.name,text:shareText,url:shareUrl})}catch{}}else{$('shCopy').click()}};
 $('shWa').onclick=()=>open('https://wa.me/?text='+encodeURIComponent(shareText+'\n'+shareUrl),'_blank','noopener');
 $('shFb').onclick=()=>open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(shareUrl),'_blank','noopener');
 $('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareUrl);toast('اتنسخ الرابط')}catch{$('shLink').select();toast('انسخ الرابط من الخانة')}};
@@ -485,7 +486,7 @@ $('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareUrl);
 
 
 // ---------- 🎬 TikTok video: 9:16, the 3D shirt spinning + end card + an original beat. Made in the browser, no AI, no server.
-const VW=720,VH=1280,VDUR=9.5;
+const VW=720,VH=1280,VDUR=9.5,BR=window.BRAND||{name:'LOTUS',ar:'لوتس',spaced:'L O T U S',hashtag:'#صممها_مع_لوتس',gold:'#d6aa55'};
 const REC={on:false};
 function vidMime(){for(const m of ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.42E01E,opus','video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return ''}
 function beat(ac,dest,dur){const t0=ac.currentTime+.05,spb=60/112,o=ac.createGain();o.gain.value=.55;o.connect(dest);
@@ -496,7 +497,7 @@ function beat(ac,dest,dur){const t0=ac.currentTime+.05,spb=60/112,o=ac.createGai
  const pluck=(t,f)=>{const s=ac.createOscillator(),g=ac.createGain();s.type='triangle';s.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+spb*.45);s.connect(g).connect(o);s.start(t);s.stop(t+spb*.5)};
  for(let b=0;b*spb<dur;b++){const t=t0+b*spb;kick(t);hat(t+spb/2,.25);if(b%2)hat(t+spb*.75,.12);pluck(t,notes[b%8]);if(b%4===3)pluck(t+spb/2,notes[(b+3)%8]*2)}}
 function fitText(g,t,max,px,w='800'){g.direction=/[؀-ۿ]/.test(t)?'rtl':'ltr';do{g.font=`${w} ${px}px Alexandria, "IBM Plex Sans Arabic", sans-serif`;px-=2}while(g.measureText(t).width>max&&px>12)}
-function vidCaption(){const fr=DES[S.front],nm=fr&&fr.k!=='img'?`«${fr.t}»`:'تيشيرتي';return `صمّمت ${nm} على لوتس 👕 ${FITS[S.fit].n} ${COLS[S.col][0]}\nقولولي رأيكم في الكومنتات 👇 واللينك في البايو\n#صممها_مع_لوتس #لوتس #تيشيرت #مصر`}
+function vidCaption(){const fr=DES[S.front],nm=fr&&fr.k!=='img'?`«${fr.t}»`:'تيشيرتي';return `صمّمت ${nm} على ${BR.ar} 👕 ${FITS[S.fit].n} ${COLS[S.col][0]}\nقولولي رأيكم في الكومنتات 👇 واللينك في البايو\n${BR.hashtag} #${BR.ar.replace(/ /g,'_')} #تيشيرت #مصر`}
 async function makeVideo(withMusic=true){
  const mime=vidMime();if(!mime||!HTMLCanvasElement.prototype.captureStream){toast('المتصفح ده مش بيسجّل فيديو. جرّب كروم أو سفاري');return}
  if(!mesh){toast('استنى التيشيرت يحمّل');return}
@@ -520,18 +521,18 @@ async function makeVideo(withMusic=true){
    g.fillStyle=bg;g.fillRect(0,0,VW,VH);
    const y3=180;g.drawImage(R.domElement,0,y3,VW,VW*1.25);
    // header
-   g.textAlign='center';g.fillStyle=col===COLS[1][1]?'#c9a24a':'#d6aa55';g.font='800 30px Alexandria, sans-serif';g.direction='ltr';g.fillText('L O T U S',VW/2,92);
+   g.textAlign='center';g.fillStyle=col===COLS[1][1]?'#c9a24a':'#d6aa55';g.font='800 30px Alexandria, sans-serif';g.direction='ltr';g.fillText(BR.spaced,VW/2,92);
    g.fillStyle=ink;fitText(g,title,VW-120,76,'900');g.fillText(title,VW/2,160);
    // footer chips
    const fy=y3+VW*1.25+70;g.fillStyle=sub;fitText(g,`${FITS[S.fit].n} · ${COLS[S.col][0]} · ${price0.toLocaleString('ar-EG')} ج.م`,VW-80,34,'700');g.fillText(`${FITS[S.fit].n} · ${COLS[S.col][0]} · ${price0.toLocaleString('ar-EG')} ج.م`,VW/2,fy);
-   g.fillStyle=ink;fitText(g,'#صممها_مع_لوتس',VW-80,40,'800');g.fillText('#صممها_مع_لوتس',VW/2,fy+64);
+   g.fillStyle=ink;fitText(g,BR.hashtag,VW-80,40,'800');g.fillText(BR.hashtag,VW/2,fy+64);
    // end card
    if(t>7.4){const a=Math.min(1,(t-7.4)/.5);g.globalAlpha=a*.92;g.fillStyle='#15130f';g.fillRect(0,0,VW,VH);g.globalAlpha=a;
-    const gr=g.createLinearGradient(0,0,VW,0);gr.addColorStop(0,'#f0b54a');gr.addColorStop(1,'#e0602d');g.fillStyle=gr;
+    const gr=g.createLinearGradient(0,0,VW,0);if(BR.key==='tbox'){gr.addColorStop(0,'#ecd389');gr.addColorStop(.5,'#c79e42');gr.addColorStop(1,'#e8cc7f')}else{gr.addColorStop(0,'#f0b54a');gr.addColorStop(1,'#e0602d')}g.fillStyle=gr;
     fitText(g,'صمّمه بنفسك',VW-100,110,'900');g.fillText('صمّمه بنفسك',VW/2,VH/2-90);
     g.fillStyle='#f3efe8';fitText(g,'وخد رأي صحابك قبل ما تطبعه',VW-100,40,'700');g.fillText('وخد رأي صحابك قبل ما تطبعه',VW/2,VH/2-10);
-    g.fillStyle='#d6aa55';g.font='800 44px Alexandria, sans-serif';g.direction='ltr';g.fillText('L O T U S',VW/2,VH/2+110);
-    g.fillStyle='#aaa196';fitText(g,'اللينك في البايو',VW-100,34,'600');g.fillText('اللينك في البايو',VW/2,VH/2+175);g.globalAlpha=1}
+    g.fillStyle=BR.gold;g.font='800 44px Alexandria, sans-serif';g.direction='ltr';g.fillText(BR.spaced,VW/2,VH/2+110);g.fillStyle='#aaa196';fitText(g,BR.ar,VW-100,30,'700');g.fillText(BR.ar,VW/2,VH/2+152);
+    g.fillStyle='#aaa196';fitText(g,'اللينك في البايو',VW-100,34,'600');g.fillText('اللينك في البايو',VW/2,VH/2+215);g.globalAlpha=1}
    $('vidPct').textContent=Math.round(k*100).toLocaleString('ar-EG')+'٪';
    if(t>=VDUR){REC.on=false;mr.stop()}};
   mr.onstop=()=>{try{ac&&ac.close()}catch{}R.setPixelRatio(pr0);ctl.autoRotate=auto;resize();$('vidOv').hidden=true;

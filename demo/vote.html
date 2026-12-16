@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>صوّت على تيشيرت · LOTUS</title>
+<script src="brand.js"></script>
 <meta name="description" content="صاحبك صمّم تيشيرت على لوتس وعايز رأيك. صوّت في ثانية، من غير تسجيل.">
 <meta property="og:title" content="أنهي تيشيرت أحلى؟ صوّت من غير تسجيل">
 <meta property="og:description" content="صاحبك صمّم تيشيرت على لوتس وعايز رأيك.">
@@ -176,7 +177,7 @@ function paintResults(){const R=results,mx=Math.max(1,...R.designs.map(d=>many()
  const url=location.href.replace(/[&#?]me=1/,''),text=`${poll.q}\nصوّت في ثانية من غير تسجيل:`;
  $('sWa').onclick=()=>open('https://wa.me/?text='+encodeURIComponent(text+'\n'+url),'_blank','noopener');
  $('sFb').onclick=()=>open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url),'_blank','noopener');
- $('sNat').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'LOTUS',text,url})}catch{}}else $('sCopy').click()};
+ $('sNat').onclick=async()=>{if(navigator.share){try{await navigator.share({title:(window.BRAND||{}).name||'LOTUS',text,url})}catch{}}else $('sCopy').click()};
  $('sCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('اتنسخ اللينك')}catch{toast(url)}};
  if($('again'))$('again').onclick=()=>{Object.assign(V,{fav:mine.fav,stars:{...mine.stars},react:mine.react});mine=null;render();
   if(V.fav>=0)document.querySelector(`[data-fav="${V.fav}"]`)?.click();for(const [i,s] of Object.entries(V.stars))setStars(+i,s);paintSend()}}
