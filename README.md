@@ -16,7 +16,8 @@
 | `mcp/` | سيرفر MCP: التصميم والطلب والتتبع والإشعارات من ChatGPT و Claude (شوف `docs/MCP.md`) |
 | `docs/MCP.md` | إزاي العميل يطلب من ChatGPT و Claude، وليه الإشعارات بتطلع من عندنا |
 | `docs/DELIVERY_INTEGRATIONS.md` | بحث شركات الشحن في مصر، والتوصية (Bosta، و ShipBlu احتياطي)، وتصميم التكامل |
-| `docs/GAME_DESIGN.md` | خطة لعبة «سبع بتلات»: القصة، والبطلة، والهدف، وحلقة اللعب، والاقتصاد، والـ MVP |
+| `demo/play.html` | لعبة «ساحة الألوان»: باتل رويال سهلة بالألوان، ١٦ لاعب، ماتش ٣ دقايق، موبايل وكمبيوتر |
+| `docs/GAME_DESIGN.md` | خطة اللعبة: القصة، والمواسم السبعة، والاقتصاد، والأونلاين |
 | `design/ui-canvas/` | نماذج الـ UI: ٣ قصص × ٣ ثيمات، ونسخ الموبايل، وشاشات السلة والدفع والتتبع |
 | `assets/3d/models/` | ٧ موديلات GLB معمولة بمحاكاة القماش: عادي، وأوفر سايز، وسليم، وكروب، وكم طويل، وبولو، وهودي |
 | `assets/3d/previews/` | رندرات الموديلات من Blender |
@@ -41,6 +42,12 @@ python3 -m http.server 8000
 | السلة | الدفع والتوصيل | تتبع الطلب |
 |---|---|---|
 | ![](docs/screens/mobile-05-cart.png) | ![](docs/screens/mobile-06-checkout.png) | ![](docs/screens/mobile-07-tracking.png) |
+
+## اللعبة: ساحة الألوان
+
+| النزول بالمظلّة | الغيمة بتقفل | الفوز | موبايل |
+|---|---|---|---|
+| ![](docs/screens/game-01-drop.png) | ![](docs/screens/game-02-zone.png) | ![](docs/screens/game-03-win.png) | ![](docs/screens/game-mobile.png) |
 
 ## لوحة المدير
 
