@@ -2,6 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<!-- tracking config: TikTok Pixel ID + LOTUS API origin (empty = off; add ?track=debug to see events) -->
+<meta name="lotus-tiktok-pixel" content="">
+<meta name="lotus-api" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LOTUS — صمّم تيشيرتك</title>
 <meta name="claude:search" content="ديمو تفاعلي لتطبيق تصميم تيشيرتات: تيشيرت ثلاثي الأبعاد واقعي بأسلوب المانيكان الشفاف بيلف، تختار القصّة واللون والتصميم على الأمام والضهر وتشوفه مطبوع على القماش. فيه سلة ودفع بطرق مصرية وتتبّع للطلب وشاشة جرّبه على صورتك. شبه متجر ملابس مخصصة على الموبايل.">
@@ -112,6 +115,8 @@ nav.cats{display:flex;gap:6px;overflow-x:auto;order:3;flex-basis:100%;padding:0 
 .dice:active{transform:scale(.95)}
 #pops{position:absolute;left:50%;top:40%;pointer-events:none}.xpop{position:absolute;transform:translateX(-50%);font:800 22px Alexandria;color:#e0602d;text-shadow:0 2px 0 #fff8;white-space:nowrap;animation:rise 1.1s ease-out forwards}
 @keyframes rise{from{opacity:0;translate:0 10px}20%{opacity:1}to{opacity:0;translate:0 -70px}}
+.tt h2 span{direction:rtl}.tt-b{background:#111!important;color:#fff!important;box-shadow:inset 3px 0 0 #25f4ee,inset -3px 0 0 #fe2c55}
+.vidov{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(8px)}.vidov[hidden]{display:none}.vidov span{font:800 40px Alexandria}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:20;display:none}
 .tile.lock{position:relative}.tile.lock canvas{filter:grayscale(1) blur(1.5px);opacity:.45}.tile.lock span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--ink)}
 .mtile{position:relative;flex:none}.mtile .tile,#shPick .tile{background:var(--soft)}.mtile .x{position:absolute;top:4px;inset-inline-end:4px;width:26px;height:26px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:16px;line-height:1}
@@ -143,6 +148,7 @@ dialog.sheet::backdrop{background:#0008;backdrop-filter:blur(3px)}
    <div class="over" style="top:12px;inset-inline-start:12px"><div class="seg" id="views"></div></div>
    <div class="over" style="top:12px;inset-inline-end:12px"><button class="dice" id="dice">🎲 فاجئني</button></div>
    <div id="pops" aria-hidden="true"></div>
+   <div class="vidov" id="vidOv" hidden><b>🎬 بنصوّر الفيديو…</b><span id="vidPct">٠٪</span><small>خلّي الصفحة مفتوحة</small></div>
    <div class="warn" id="warn" role="alert"><span id="warnT"></span><button id="warnFix">غيّره</button></div>
    <div class="over" style="bottom:14px;inset-inline-end:12px;font-size:12px;color:var(--mute);align-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 12a9 4 0 0 0 18 0"/><path d="M18 9l3 3-3 3"/></svg>اسحب للّف · قرّب بصباعين</div>
   </div>
@@ -157,6 +163,9 @@ dialog.sheet::backdrop{background:#0008;backdrop-filter:blur(3px)}
    <div class="sec"><h2>التصميم <div class="seg" id="sides"></div></h2><div class="rail" id="designs"></div></div>
    <div class="sec"><h2>تصاميمي <span id="myN"></span></h2><div class="rail" id="mine"></div>
     <div class="row" style="gap:8px"><button class="btn ghost wide" id="saveD">💾 احفظ التصميم</button><button class="btn acc wide" id="shareD">📣 شير وخد رأي الناس</button></div><div id="polls"></div></div>
+   <div class="sec tt"><h2>🎬 فيديو تيك توك <span>٩:١٦ · ١٠ ثواني</span></h2>
+    <p class="mute" style="margin:0 0 10px">التيشيرت بيلف ٣٦٠° وفي الآخر كارت لوتس. نزّله أو شيره على تيك توك على طول.</p>
+    <div class="row" style="gap:10px;align-items:center"><button class="btn wide tt-b" id="vidBtn">اعمل الفيديو</button><label class="mute" style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" id="vidMusic" checked> مع مزيكا</label></div></div>
    <div class="sec"><h2>حجم الطباعة</h2><div class="row" id="psz"></div></div>
    <div class="sec"><h2>المقاس <span>دليل المقاسات</span></h2><div class="row sizes" id="sizes"></div></div>
    <div class="cta studio-cta"><button class="btn ghost" id="goTry">جرّبه عليّا</button><button class="btn wide" id="add">أضف للسلة</button></div>
@@ -219,6 +228,13 @@ dialog.sheet::backdrop{background:#0008;backdrop-filter:blur(3px)}
 </div></section>
 <div class="toast" id="toast" role="status"></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
+<dialog class="sheet" id="vidDlg" aria-labelledby="vidT"><div class="in">
+ <h2 id="vidT">الفيديو جاهز 🎬 <button class="xb" id="vidX" aria-label="اقفل">×</button></h2>
+ <video id="vidPrev" controls playsinline loop style="width:100%;max-height:52vh;border-radius:14px;background:#000;aspect-ratio:9/16"></video>
+ <label class="field">الكابشن (اتنسخ لوحده لما تشير)<textarea id="vidCap" rows="3" style="width:100%;font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:8px"></textarea></label>
+ <div class="shbtns"><button class="btn tt-b" id="vidShare">شير على تيك توك</button><a class="btn ghost" id="vidDl" style="display:grid;place-items:center;text-decoration:none">نزّل الفيديو</a><button class="btn ghost" id="vidCopy">انسخ الكابشن</button></div>
+ <p class="mute" style="margin:0">على الكمبيوتر: نزّله، وافتح تيك توك ← رفع (Upload). على الموبايل: «شير» ← تيك توك، وضيف الصوت اللي يعجبك من جوّه التطبيق.</p>
+</div></dialog>
 <dialog class="sheet" id="shareDlg" aria-labelledby="shT"><div class="in">
  <div id="shStep1">
   <h2 id="shT">شير وخد رأي الناس <button class="xb" id="shX" aria-label="اقفل">×</button></h2>
@@ -246,6 +262,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import * as Art from './lotus-art.js';
+import {track,identify} from './lotus-track.js';
 {
 const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('ar-EG');
 const CATS=['نساء','رجالي','أطفال','يونيسكس'];
@@ -321,7 +338,7 @@ function loadFit(k){
 function resize(){const r=cv.getBoundingClientRect();if(!r.width)return;R.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();if(mesh)frame(mesh.geometry)}
 const ro=new ResizeObserver(resize);ro.observe(cv);
 let targetAz=null;
-R.setAnimationLoop(()=>{if(targetAz!==null){const a=ctl.getAzimuthalAngle();let d=targetAz-a;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<.01)targetAz=null;else{const off=cam.position.clone().sub(ctl.target);off.applyAxisAngle(new THREE.Vector3(0,1,0),d*.12);cam.position.copy(ctl.target).add(off)}}ctl.update();R.render(scene,cam)});
+R.setAnimationLoop(()=>{if(REC.on){REC.frame();return}if(targetAz!==null){const a=ctl.getAzimuthalAngle();let d=targetAz-a;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<.01)targetAz=null;else{const off=cam.position.clone().sub(ctl.target);off.applyAxisAngle(new THREE.Vector3(0,1,0),d*.12);cam.position.copy(ctl.target).add(off)}}ctl.update();R.render(scene,cam)});
 ctl.addEventListener('start',()=>{targetAz=null;if(S.view==='spin'){S.view='free';ctl.autoRotate=false;renderViews()}});
 
 // ---------- UI rendering
@@ -404,9 +421,9 @@ function paintGame(){paintBar();const s=score();$('scoreN').textContent=fmt(s);$
  const open=QUESTS.filter(q=>!GS.done[q[0]]).slice(0,3),nd=QUESTS.filter(q=>GS.done[q[0]]).length;
  $('qDone').textContent=`${fmt(nd)} من ${fmt(QUESTS.length)}`;
  $('quests').innerHTML=open.length?open.map(([k,t,xp,prog,need])=>`<div class="q"><span class="qi" aria-hidden="true">${prog()?'◐':'○'}</span><span style="flex:1">${t}${need>1?` <small>${fmt(prog())}/${fmt(need)}</small>`:''}</span><b>+${fmt(xp)}</b></div>`).join(''):'<div class="q">خلّصت كل المهمّات. إنت أسطورة 👑</div>'}
-function track(){let n=0;const add=(arr,v)=>{if(!arr.includes(v)){arr.push(v);n++}};add(GS.cols,S.col);add(GS.fits,S.fit);if(S.front>=0)add(GS.des,S.front);if(S.back>=0)add(GS.des,S.back);
+function trackSeen(){let n=0;const add=(arr,v)=>{if(!arr.includes(v)){arr.push(v);n++}};add(GS.cols,S.col);add(GS.fits,S.fit);if(S.front>=0)add(GS.des,S.front);if(S.back>=0)add(GS.des,S.back);
  if(n&&G.touched){gsave();addXP(5*n)}else gsave()}
-const G={touched:false,onRender(){track();paintGame();renderMine()}};
+const G={touched:false,onRender(){trackSeen();paintGame();renderMine()}};
 document.addEventListener('pointerdown',e=>{if(e.target.closest('.panel,.stage,dialog'))G.touched=true},true);
 if(innerWidth<640)document.querySelector('details.quests').open=false;
 $('dice').onclick=()=>{const open=DES.map((d,i)=>i).filter(i=>!DES[i].lvl||DES[i].lvl<=level());
@@ -456,7 +473,7 @@ $('shGo').onclick=async()=>{const recs=pick.map(designs.get).filter(Boolean),q=$
  const all=myPolls();all.unshift({...poll,q,n:recs.length,at:Date.now()});try{localStorage.setItem('lotus-polls',JSON.stringify(all.slice(0,20)))}catch{}
  shareUrl=poll.url;shareText=`${q}\nصمّمت ${recs.length>1?fmt(recs.length)+' تيشيرتات':'تيشيرت'} على لوتس، قولّي رأيك (من غير تسجيل):`;
  $('shLink').value=poll.url;$('shOpen').href=poll.url;$('shStep1').hidden=true;$('shStep2').hidden=false;$('shGo').disabled=false;
- $('shDemo').hidden=!!API;if(!GS.done.share){GS.done.share=1;gsave();setTimeout(()=>{confetti(140);addXP(80,'مهمة خلصت: شير وخد رأي الناس')},200)}else confetti(80);render()};
+ $('shDemo').hidden=!!API;track('CreatePoll',{content_type:'product_group',content_id:poll.id});if(!GS.done.share){GS.done.share=1;gsave();setTimeout(()=>{confetti(140);addXP(80,'مهمة خلصت: شير وخد رأي الناس')},200)}else confetti(80);render()};
 let shareUrl='',shareText='';
 $('shNative').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'LOTUS',text:shareText,url:shareUrl})}catch{}}else{$('shCopy').click()}};
 $('shWa').onclick=()=>open('https://wa.me/?text='+encodeURIComponent(shareText+'\n'+shareUrl),'_blank','noopener');
@@ -466,9 +483,75 @@ $('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareUrl);
 {const u=new URLSearchParams(location.search),r=u.get('d')&&designs.get(u.get('d'));if(r)loadRec(r);
  else if(u.has('fit')){const n=(k,max,dflt)=>{const v=parseInt(u.get(k));return Number.isInteger(v)&&v>=-1&&v<max?v:dflt};Object.assign(S,{fit:Math.max(0,n('fit',FITS.length,0)),col:Math.max(0,n('col',COLS.length,0)),front:n('front',PRESETS,0),back:n('back',PRESETS,-1),ps:Math.max(0,n('ps',4,1))})}}
 
+
+// ---------- 🎬 TikTok video: 9:16, the 3D shirt spinning + end card + an original beat. Made in the browser, no AI, no server.
+const VW=720,VH=1280,VDUR=9.5;
+const REC={on:false};
+function vidMime(){for(const m of ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.42E01E,opus','video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return ''}
+function beat(ac,dest,dur){const t0=ac.currentTime+.05,spb=60/112,o=ac.createGain();o.gain.value=.55;o.connect(dest);
+ const kick=t=>{const s=ac.createOscillator(),g=ac.createGain();s.frequency.setValueAtTime(140,t);s.frequency.exponentialRampToValueAtTime(42,t+.18);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);s.connect(g).connect(o);s.start(t);s.stop(t+.32)};
+ const nb=ac.createBuffer(1,ac.sampleRate*.05,ac.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*(1-i/nd.length);
+ const hat=(t,v)=>{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;f.type='highpass';f.frequency.value=7000;g.gain.value=v;s.connect(f).connect(g).connect(o);s.start(t)};
+ const notes=[220,261.6,329.6,392,329.6,261.6,293.7,246.9];
+ const pluck=(t,f)=>{const s=ac.createOscillator(),g=ac.createGain();s.type='triangle';s.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+spb*.45);s.connect(g).connect(o);s.start(t);s.stop(t+spb*.5)};
+ for(let b=0;b*spb<dur;b++){const t=t0+b*spb;kick(t);hat(t+spb/2,.25);if(b%2)hat(t+spb*.75,.12);pluck(t,notes[b%8]);if(b%4===3)pluck(t+spb/2,notes[(b+3)%8]*2)}}
+function fitText(g,t,max,px,w='800'){g.direction=/[؀-ۿ]/.test(t)?'rtl':'ltr';do{g.font=`${w} ${px}px Alexandria, "IBM Plex Sans Arabic", sans-serif`;px-=2}while(g.measureText(t).width>max&&px>12)}
+function vidCaption(){const fr=DES[S.front],nm=fr&&fr.k!=='img'?`«${fr.t}»`:'تيشيرتي';return `صمّمت ${nm} على لوتس 👕 ${FITS[S.fit].n} ${COLS[S.col][0]}\nقولولي رأيكم في الكومنتات 👇 واللينك في البايو\n#صممها_مع_لوتس #لوتس #تيشيرت #مصر`}
+async function makeVideo(withMusic=true){
+ const mime=vidMime();if(!mime||!HTMLCanvasElement.prototype.captureStream){toast('المتصفح ده مش بيسجّل فيديو. جرّب كروم أو سفاري');return}
+ if(!mesh){toast('استنى التيشيرت يحمّل');return}
+ const C=document.createElement('canvas');C.width=VW;C.height=VH;const g=C.getContext('2d');
+ const stream=C.captureStream(30);let ac=null;
+ if(withMusic){try{ac=new AudioContext();const d=ac.createMediaStreamDestination();beat(ac,d,VDUR+.5);stream.addTrack(d.stream.getAudioTracks()[0])}catch{}}
+ const chunks=[],mr=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5e6});mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ // render the 3D view at 9:16 while recording (the stage is covered by a progress overlay)
+ const pr0=R.getPixelRatio(),tgt=ctl.target.clone(),col=COLS[S.col][1],dark=lum(col)<.35,price0=price(),fr=DES[S.front],title=fr&&fr.k!=='img'?fr.t:'تصميمي';
+ const dist=cam.position.distanceTo(tgt)*.9,y0=cam.position.y-tgt.y,auto=ctl.autoRotate;ctl.autoRotate=false;
+ R.setPixelRatio(1);R.setSize(VW,VW*1.25,false);cam.aspect=.8;cam.updateProjectionMatrix();
+ $('vidOv').hidden=false;$('vidPct').textContent='٠٪';
+ const bg=g.createLinearGradient(0,0,0,VH);if(dark){bg.addColorStop(0,'#f6efe3');bg.addColorStop(1,'#e2d6c4')}else{bg.addColorStop(0,'#24211c');bg.addColorStop(1,'#0f0e0c')}
+ const ink=dark?'#15130f':'#f3efe8',sub=dark?'#655d51':'#aaa196';
+ const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+ return new Promise(done=>{let t0=null;
+  REC.frame=()=>{const now=performance.now();if(t0===null){t0=now;mr.start(250)}const t=(now-t0)/1000,k=Math.min(1,t/VDUR);
+   // camera: full spin (0–6.2 s), settle on the front with a push-in (6.2–7.6 s), hold for the end card
+   const spin=ease(Math.min(1,t/6.2))*Math.PI*2,push=t>6.2?ease(Math.min(1,(t-6.2)/1.4)):0,dd=dist*(1-.18*push);
+   cam.position.set(tgt.x+Math.sin(spin)*dd,tgt.y+y0+Math.sin(spin*2)*.05,tgt.z+Math.cos(spin)*dd);cam.lookAt(tgt.x,tgt.y-.02*push,tgt.z);R.render(scene,cam);
+   g.fillStyle=bg;g.fillRect(0,0,VW,VH);
+   const y3=180;g.drawImage(R.domElement,0,y3,VW,VW*1.25);
+   // header
+   g.textAlign='center';g.fillStyle=col===COLS[1][1]?'#c9a24a':'#d6aa55';g.font='800 30px Alexandria, sans-serif';g.direction='ltr';g.fillText('L O T U S',VW/2,92);
+   g.fillStyle=ink;fitText(g,title,VW-120,76,'900');g.fillText(title,VW/2,160);
+   // footer chips
+   const fy=y3+VW*1.25+70;g.fillStyle=sub;fitText(g,`${FITS[S.fit].n} · ${COLS[S.col][0]} · ${price0.toLocaleString('ar-EG')} ج.م`,VW-80,34,'700');g.fillText(`${FITS[S.fit].n} · ${COLS[S.col][0]} · ${price0.toLocaleString('ar-EG')} ج.م`,VW/2,fy);
+   g.fillStyle=ink;fitText(g,'#صممها_مع_لوتس',VW-80,40,'800');g.fillText('#صممها_مع_لوتس',VW/2,fy+64);
+   // end card
+   if(t>7.4){const a=Math.min(1,(t-7.4)/.5);g.globalAlpha=a*.92;g.fillStyle='#15130f';g.fillRect(0,0,VW,VH);g.globalAlpha=a;
+    const gr=g.createLinearGradient(0,0,VW,0);gr.addColorStop(0,'#f0b54a');gr.addColorStop(1,'#e0602d');g.fillStyle=gr;
+    fitText(g,'صمّمه بنفسك',VW-100,110,'900');g.fillText('صمّمه بنفسك',VW/2,VH/2-90);
+    g.fillStyle='#f3efe8';fitText(g,'وخد رأي صحابك قبل ما تطبعه',VW-100,40,'700');g.fillText('وخد رأي صحابك قبل ما تطبعه',VW/2,VH/2-10);
+    g.fillStyle='#d6aa55';g.font='800 44px Alexandria, sans-serif';g.direction='ltr';g.fillText('L O T U S',VW/2,VH/2+110);
+    g.fillStyle='#aaa196';fitText(g,'اللينك في البايو',VW-100,34,'600');g.fillText('اللينك في البايو',VW/2,VH/2+175);g.globalAlpha=1}
+   $('vidPct').textContent=Math.round(k*100).toLocaleString('ar-EG')+'٪';
+   if(t>=VDUR){REC.on=false;mr.stop()}};
+  mr.onstop=()=>{try{ac&&ac.close()}catch{}R.setPixelRatio(pr0);ctl.autoRotate=auto;resize();$('vidOv').hidden=true;
+   const type=mime.split(';')[0],blob=new Blob(chunks,{type});done({blob,ext:type==='video/mp4'?'mp4':'webm'})};
+  REC.on=true})}
+let lastVid=null;
+$('vidBtn').onclick=async()=>{$('vidBtn').disabled=true;track('CreateVideo',{content_id:`${S.fit}-${S.col}`,content_type:'product'});
+ const v=await makeVideo($('vidMusic').checked);$('vidBtn').disabled=false;if(!v)return;
+ lastVid=new File([v.blob],`lotus-${Date.now().toString(36)}.${v.ext}`,{type:v.blob.type});
+ const u=URL.createObjectURL(v.blob);$('vidPrev').src=u;$('vidCap').value=vidCaption();$('vidDl').href=u;$('vidDl').download=lastVid.name;
+ $('vidShare').hidden=!(navigator.canShare&&navigator.canShare({files:[lastVid]}));$('vidDlg').showModal();
+ if(!GS.done.video){GS.done.video=1;gsave();setTimeout(()=>{confetti(120);addXP(60,'مهمة خلصت: فيديو تيك توك')},300)}};
+$('vidShare').onclick=async()=>{try{await navigator.clipboard.writeText($('vidCap').value)}catch{}try{await navigator.share({files:[lastVid],text:$('vidCap').value})}catch{}};
+$('vidCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('vidCap').value);toast('اتنسخ الكابشن')}catch{$('vidCap').select()}};
+$('vidX').onclick=()=>{$('vidDlg').close();$('vidPrev').pause()};
+QUESTS.splice(7,0,['video','اعمل فيديو تيك توك لتيشيرتك 🎬',60,()=>GS.done.video?1:0,1]);
+
 // ---------- cart / checkout / track
 const lineOf=()=>({fit:S.fit,col:S.col,front:S.front,back:S.back,ps:S.ps,size:S.size,p:price(),q:1});
-function addCart(){cart.push(lineOf());saveCart();toast('اتضاف للسلة');}
+function addCart(){const l=lineOf();cart.push(l);saveCart();toast('اتضاف للسلة');track('AddToCart',{currency:'EGP',value:l.p,content_type:'product',content_id:`${l.fit}-${l.col}`,contents:[{content_id:`${l.fit}-${l.col}`,quantity:1,price:l.p}]})}
 $('add').onclick=addCart;$('add2').onclick=()=>{addCart();location.hash='cart'};
 const SH=[['عادي · ٢-٣ أيام',60,'القاهرة والجيزة'],['سريع · بكرة',95,'قبل ٩ بالليل']];
 const PAY=[['الدفع عند الاستلام','كاش أو كارت مع المندوب · +١٥ ج.م','COD'],['كارت بنكي','فيزا · ماستركارد · ميزة','CARD'],['فودافون كاش','أو أي محفظة موبايل','WALLET'],['إنستاباي','تحويل فوري من البنك','IPN'],['فوري','ادفع من أي منفذ بالكود','FAWRY']];
@@ -484,14 +567,14 @@ function renderCart(){$('st1').innerHTML=steps(0);const t=totals(false);
  $('sum1').innerHTML=sumHTML(t)}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.iq){cart[+d.iq].q++}else if(d.dq){cart[+d.dq].q=Math.max(1,cart[+d.dq].q-1)}else if(d.rm){cart.splice(+d.rm,1)}else if(d.sh){O.ship=+d.sh;renderPay();return}else if(d.pay){O.pay=+d.pay;renderPay();return}else return;saveCart();renderCart()});
-$('toPay').onclick=()=>location.hash='checkout';
+$('toPay').onclick=()=>{const t=totals(false);track('InitiateCheckout',{currency:'EGP',value:t.sub,content_type:'product',contents:cart.slice(0,10).map(x=>({content_id:`${x.fit}-${x.col}`,quantity:x.q,price:x.p}))});location.hash='checkout'};
 function renderPay(){$('st2').innerHTML=steps(1);
  $('ships').innerHTML=SH.map((s,i)=>`<button class="card" data-sh="${i}" style="text-align:start;${O.ship===i?'box-shadow:inset 0 0 0 1.5px var(--ink)':''}"><b style="display:block;font-size:14px">${s[0]}</b><span class="mute">${fmt(s[1])} ج.م · ${s[2]}</span></button>`).join('');
  $('pays').innerHTML=PAY.map((p,i)=>`<button class="radio" role="radio" data-pay="${i}" aria-checked="${O.pay===i}"><span class="dot"></span><span style="flex:1"><b style="display:block;font-size:15px;font-weight:600">${p[0]}</b><span class="mute">${p[1]}</span></span><span class="tag">${p[2]}</span></button>`).join('');
  const t=totals(true);$('sum2').innerHTML=sumHTML(t);$('place').textContent='أكّد الطلب · '+fmt(t.tot)+' ج.م'}
 $('addr').addEventListener('submit',e=>e.preventDefault());
 $('place').onclick=()=>{if(!$('fName').value.trim()||!/^01\d{9}$/.test($('fPhone').value.replace(/\D/g,''))){toast('اكتب اسمك ورقم موبايل مصري صح');return}
- O.order={n:'LT-'+(24000+Math.floor(Math.random()*900)),items:cart.slice(),name:$('fName').value.trim()};O.stage=1;cart=[];saveCart();location.hash='track'};
+ O.order={n:'LT-'+(24000+Math.floor(Math.random()*900)),items:cart.slice(),name:$('fName').value.trim()};{const t=totals(true);identify({phone:$('fPhone').value});track('PlaceAnOrder',{currency:'EGP',value:t.tot,content_type:'product',contents:cart.slice(0,10).map(x=>({content_id:`${x.fit}-${x.col}`,quantity:x.q,price:x.p}))},{eventId:O.order.n+':place'})}O.stage=1;cart=[];saveCart();location.hash='track'};
 const TL=[['الطلب اتأكد','استلمنا طلبك'],['في المطبعة','بنجهّز الطباعة على تيشيرتاتك'],['فحص الجودة','بنراجع الطباعة والمقاس قطعة قطعة'],['خرج للشحن','مع المندوب'],['وصل','استمتع بقطعتك']];
 function renderTrack(){$('st3').innerHTML=steps(2);const o=O.order;
  $('okT').textContent=o?`طلبك اتأكد يا ${o.name.split(' ')[0]}`:'مفيش طلب لسه';$('okS').textContent=o?`طلب رقم ${o.n} · هيوصلك خلال ٢-٣ أيام`:'اعمل طلب الأول من الاستوديو';
@@ -520,7 +603,7 @@ function route(){const h=location.hash.slice(1)||'studio',v=['studio','cart','ch
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  if(v==='studio')requestAnimationFrame(resize);if(v==='cart')renderCart();if(v==='checkout')renderPay();if(v==='track')renderTrack();if(v==='tryon')drawTry();window.scrollTo(0,0)}
 addEventListener('hashchange',route);
-render();saveCart();route();
+render();saveCart();route();track('ViewContent',{currency:'EGP',value:price(),content_type:'product',content_id:`${S.fit}-${S.col}`,content_name:FITS[S.fit].t});
 }
 </script>
 </body>

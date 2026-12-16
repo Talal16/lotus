@@ -9,6 +9,7 @@ import { buildServer } from './server.js';
 import { Store, type Status } from './store.js';
 import { wireNotifications, outbox } from './notify.js';
 import { shareRouter, ShareStore } from './share.js';
+import { tiktokRouter, wireTikTok, tiktokOutbox } from './tiktok.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const BASE = new URL(process.env.PUBLIC_BASE_URL ?? `http://localhost:${PORT}`);
@@ -19,6 +20,7 @@ const DEV_TOKENS = Object.fromEntries((process.env.LOTUS_DEV_TOKENS ?? '').split
 
 export const store = new Store();
 wireNotifications(store);
+wireTikTok(store);
 
 const verifier: OAuthTokenVerifier = {
   async verifyAccessToken(token: string): Promise<AuthInfo> {
@@ -36,7 +38,8 @@ const verifier: OAuthTokenVerifier = {
 export const app = express();
 if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY);
 export const shares = new ShareStore();
-app.use(shareRouter(shares)); // public share & vote API (no login); mounted before the global JSON parser
+app.use(shareRouter(shares));
+app.use(tiktokRouter()); // TikTok Events API relay for the pixel (consented web events only) // public share & vote API (no login); mounted before the global JSON parser
 app.use(express.json({ limit: '1mb' }));
 
 if (ISSUER) app.use(mcpAuthMetadataRouter({
@@ -67,6 +70,10 @@ app.post('/internal/orders/:id/status', (req, res) => {
 app.get('/internal/outbox', (req, res) => {
   if (!process.env.INTERNAL_KEY || req.get('x-internal-key') !== process.env.INTERNAL_KEY) return void res.status(401).end();
   res.json(outbox.slice(-50));
+});
+app.get('/internal/tiktok-outbox', (req, res) => {
+  if (!process.env.INTERNAL_KEY || req.get('x-internal-key') !== process.env.INTERNAL_KEY) return void res.status(401).end();
+  res.json(tiktokOutbox.slice(-50));
 });
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
 

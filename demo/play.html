@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="lotus-tiktok-pixel" content="">
+<meta name="lotus-api" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>LOTUS · ساحة الألوان</title>
 <meta name="theme-color" content="#1d1b18">
@@ -147,6 +149,7 @@ input[type=text]{width:100%;font:inherit;font-weight:700;color:#fff;background:r
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as Art from './lotus-art.js';
+import {track} from './lotus-track.js';
 
 const $=id=>document.getElementById(id);
 const AR=n=>Number(n).toLocaleString('ar-EG');
@@ -535,7 +538,7 @@ $('nm').value=my.name;$('tx').value=my.text;$('tx').addEventListener('input',()=
 for(const b of $('diff').children)b.onclick=()=>{diff=b.dataset.d;for(const x of $('diff').children)x.setAttribute('aria-pressed',x===b)};
 $('help').innerHTML=TOUCH?'<b>التحكم:</b> الدراع الشمال للحركة · اسحب بإيدك اليمين عشان تبص · زرار «رُش» (في السهل بيرش لوحده لما حد يبقى قدامك)':'<b>التحكم:</b> WASD للحركة · الماوس للتصويب · كليك أو Space للرش · Shift للجري · Q/E للّف · M للصوت';
 const refreshStats=()=>{$('sThreads').textContent=AR(stats.threads);$('sWins').textContent=AR(stats.wins);$('sBest').textContent=stats.best?'#'+AR(stats.best):'—'};refreshStats();
-$('play').onclick=()=>{localStorage.setItem('lotus-arena-me',JSON.stringify(my));if(myDesign())localStorage.setItem('lotus-played-design','1');lobbyHero.g.visible=false;AC??=(()=>{try{return new AudioContext()}catch{return null}})();newMatch()};
+$('play').onclick=()=>{track('PlayGame',{content_id:my.design||'arena'});localStorage.setItem('lotus-arena-me',JSON.stringify(my));if(myDesign())localStorage.setItem('lotus-played-design','1');lobbyHero.g.visible=false;AC??=(()=>{try{return new AudioContext()}catch{return null}})();newMatch()};
 $('again').onclick=()=>{newMatch()};
 
 // ───────────────────────── loop

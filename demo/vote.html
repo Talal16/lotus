@@ -10,6 +10,8 @@
 <meta property="og:type" content="website">
 <!-- set content to the LOTUS API origin to collect votes on our server; empty = demo mode (votes stay on the voter's device) -->
 <meta name="lotus-api" content="">
+<!-- TikTok Pixel ID from Events Manager; empty = no pixel -->
+<meta name="lotus-tiktok-pixel" content="">
 <meta name="theme-color" content="#15130f">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -88,6 +90,7 @@ main{max-width:980px;margin:0 auto;padding:4px 16px 120px;display:flex;flex-dire
 <canvas id="confetti" aria-hidden="true"></canvas>
 <script type="module">
 import {FITS,COLS,DES,mockup,label,decodePoll,API,uid} from './lotus-art.js';
+import {track} from './lotus-track.js';
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('ar-EG'),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const AB='أبجد';const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2200)};
 const REACTS=[['fire','🔥 نار'],['love','😍 تحفة'],['lol','😂 مسخرة'],['hmm','🤔 مش متأكد']];
@@ -150,7 +153,7 @@ function wireVote(){poll.designs.forEach((d,i)=>$('shot'+i).prepend(shot(d,'fron
 function setStars(i,v){V.stars[i]=v;document.querySelectorAll(`[data-st="${i}"]`).forEach(x=>{x.classList.toggle('on',+x.dataset.v<=v);x.setAttribute('aria-pressed',+x.dataset.v<=v)})}
 function paintSend(){const ok=many()?V.fav>=0:Object.keys(V.stars).length>0;$('sendBtn').disabled=!ok;
  $('sendHint').textContent=ok?'تمام، ابعت':many()?'اختار الأحلى ❤️ والنجوم اختياري':'قيّمه بالنجوم'}
-$('sendBtn').onclick=async()=>{$('sendBtn').disabled=true;if(await send()){confetti();render();scrollTo({top:0,behavior:'smooth'})}else $('sendBtn').disabled=false};
+$('sendBtn').onclick=async()=>{$('sendBtn').disabled=true;if(await send()){track('Vote',{content_type:'product_group',content_id:String(poll.id||'poll')});confetti();render();scrollTo({top:0,behavior:'smooth'})}else $('sendBtn').disabled=false};
 
 function resultsHTML(){const share=`<div class="share"><button class="btn wa" id="sWa">واتساب</button><button class="btn fb" id="sFb">فيسبوك</button><button class="btn ghost" id="sNat">شير…</button><button class="btn ghost" id="sCopy">انسخ اللينك</button></div>`;
  return `${mine?`<section class="sec big"><div style="font-size:40px">🎉</div><h2>صوتك وصل!</h2><div class="hint">شكرًا. شوف الناس قالت إيه.</div></section>`:''}
@@ -181,7 +184,7 @@ function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)re
  const P=Array.from({length:140},()=>({x:innerWidth/2,y:innerHeight*.6,vx:(Math.random()-.5)*16,vy:-Math.random()*18-4,r:Math.random()*6,c:C[Math.random()*5|0]}));let f=0;cf.style.display='block';
  (function t(){g.clearRect(0,0,cf.width,cf.height);for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=.5;p.r+=.2;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-4,-2,8,4);g.restore()}if(++f<90)requestAnimationFrame(t);else cf.style.display='none'})()}
 
-try{if(await load())render();else $('main').innerHTML=`<div class="empty"><h2>اللينك ده مش شغال</h2><p class="hint">يمكن اتقطع وهو بيتبعت. اطلب من صاحبك يبعته تاني.</p><a class="btn hot" href="index.html">صمّم تيشيرتك</a></div>`}
+try{if(await load()){render();track('ViewContent',{content_type:'product_group',content_id:String(poll.id||'poll')})}else $('main').innerHTML=`<div class="empty"><h2>اللينك ده مش شغال</h2><p class="hint">يمكن اتقطع وهو بيتبعت. اطلب من صاحبك يبعته تاني.</p><a class="btn hot" href="index.html">صمّم تيشيرتك</a></div>`}
 catch(e){console.error(e);$('main').innerHTML=`<div class="empty"><h2>معرفناش نوصل للتصويت</h2><p class="hint">جرّب تاني كمان شوية.</p></div>`}
 </script>
 </body>
