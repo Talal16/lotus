@@ -545,6 +545,10 @@ $('vidBtn').onclick=async()=>{$('vidBtn').disabled=true;track('CreateVideo',{con
  $('vidShare').hidden=!(navigator.canShare&&navigator.canShare({files:[lastVid]}));$('vidDlg').showModal();
  if(!GS.done.video){GS.done.video=1;gsave();setTimeout(()=>{confetti(120);addXP(60,'مهمة خلصت: فيديو تيك توك')},300)}};
 $('vidShare').onclick=async()=>{try{await navigator.clipboard.writeText($('vidCap').value)}catch{}try{await navigator.share({files:[lastVid],text:$('vidCap').value})}catch{}};
+// inside the Claude artifact viewer a plain download link is blocked: save through the downloads capability there
+let DLNS=null;if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DLNS=d}).catch(()=>{});
+$('vidDl').addEventListener('click',async e=>{if(!DLNS||!lastVid)return;e.preventDefault();
+ try{await DLNS.save({filename:lastVid.name,data:lastVid});toast('اتحفظ الفيديو')}catch(err){toast(err&&err.code==='declined'?'اتلغى الحفظ':'معرفناش نحفظ الفيديو هنا، جرّب من المتصفح')}});
 $('vidCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('vidCap').value);toast('اتنسخ الكابشن')}catch{$('vidCap').select()}};
 $('vidX').onclick=()=>{$('vidDlg').close();$('vidPrev').pause()};
 QUESTS.splice(7,0,['video','اعمل فيديو تيك توك لتيشيرتك 🎬',60,()=>GS.done.video?1:0,1]);
