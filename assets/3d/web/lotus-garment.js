@@ -3,7 +3,8 @@
 // rib knit on collars/cuffs/waistbands, baked seams + AO, and front/back print projection.
 //
 //   import { createGarment } from './lotus-garment.js';
-//   const g = await createGarment(THREE, GLTFLoader, '/3d/models/regular.glb', { fit: 'regular' });
+//   import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+//   const g = await createGarment(THREE, GLTFLoader, '/3d/models/regular.glb', { fit: 'regular', meshopt: MeshoptDecoder });
 //   scene.add(g.mesh);
 //   g.setColor('#1c2a48');
 //   g.setPrint('front', canvasOrImage, { size: 0.3 });   // size = print width in metres
@@ -39,10 +40,32 @@ function knitTexture(THREE) {
 const WHITE = (THREE) => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; return t; };
 const EMPTY = (THREE) => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; };
 
-export async function createGarment(THREE, GLTFLoader, url, { fit = 'regular', color = '#f4f3ef', knit = 0.22 } = {}) {
-  const gltf = await new GLTFLoader().loadAsync(url);
+// Models are shipped meshopt-compressed + quantized (KHR_mesh_quantization), so the
+// positions are normalised ints with a scale/offset on the node. Bake that back into
+// float metres, because the shaders below read object-space position directly.
+function bakeQ(THREE, o) {
+  o.updateWorldMatrix(true, false); const g = o.geometry;
+  for (const k of ['position', 'normal', 'tangent', 'uv']) {
+    const a = g.attributes[k]; if (!a || a.array instanceof Float32Array) continue;
+    const f = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = a.getComponent(i, j);
+    g.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize));
+  }
+  g.applyMatrix4(o.matrixWorld);
+  const t = g.attributes.tangent;
+  if (t) { const v = new THREE.Vector3(), n = new THREE.Matrix3().setFromMatrix4(o.matrixWorld);
+    for (let i = 0; i < t.count; i++) { v.set(t.getX(i), t.getY(i), t.getZ(i)).applyMatrix3(n).normalize(); t.setXYZ(i, v.x, v.y, v.z); } }
+  return g;
+}
+
+// Pass a GLTFLoader that already has setMeshoptDecoder(MeshoptDecoder) (three/addons/libs/meshopt_decoder.module.js),
+// or the GLTFLoader class plus { meshopt: MeshoptDecoder } in options.
+export async function createGarment(THREE, GLTFLoader, url, { fit = 'regular', color = '#f4f3ef', knit = 0.22, meshopt = null } = {}) {
+  const ld = typeof GLTFLoader === 'function' ? new GLTFLoader() : GLTFLoader;
+  if (meshopt) ld.setMeshoptDecoder(meshopt);
+  const gltf = await ld.loadAsync(url);
   let src; gltf.scene.traverse(o => { if (o.isMesh) src = o; });
-  const geo = src.geometry, gm = src.material;
+  const geo = bakeQ(THREE, src), gm = src.material;
 
   // cylindrical coords for the knit pattern (independent of the bake UVs)
   const p = geo.attributes.position, kuv = new Float32Array(p.count * 2);

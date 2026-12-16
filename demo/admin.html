@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOTUS — لوحة المدير</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#0f0e0c);--card:light-dark(#fff,#1a1916);--ink:light-dark(#15130f,#f3efe8);--mute:light-dark(#655d51,#aaa196);--line:light-dark(#e4ddd1,#2c2a26);--acc:light-dark(#8c6420,#d6aa55);--onacc:light-dark(#fff,#1a1206);--soft:light-dark(#f6f2ea,#22201c);
+/* chart roles (dataviz reference palette) */
+--s1:light-dark(#257de0,#338ced);--grid:light-dark(#e7e7e7,#303030);--axis:light-dark(#c2c2c2,#474747);--t2:light-dark(#666666,#9c9c9c);
+--good:#0aac23;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;--goodtxt:light-dark(#006c10,#53c556)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'IBM Plex Sans Arabic',system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3{font-family:Alexandria,sans-serif;line-height:1.15;margin:0}
+.app{display:grid;grid-template-columns:1fr;min-height:100vh}
+@media(min-width:960px){.app{grid-template-columns:240px 1fr}}
+aside{background:var(--card);border-inline-start:0;border-bottom:1px solid var(--line);padding:12px}
+@media(min-width:960px){aside{border-bottom:0;border-inline-end:1px solid var(--line);position:sticky;top:0;height:100vh;padding:20px 14px}}
+.logo{display:flex;align-items:center;gap:8px;font-family:Alexandria;font-weight:700;letter-spacing:5px;font-size:17px}
+.logo small{letter-spacing:0;font-weight:500;color:var(--mute);font-size:12px;font-family:'IBM Plex Sans Arabic'}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:10px}
+@media(min-width:960px){nav{flex-direction:column;margin-top:22px}}
+.grp{font-size:12px;color:var(--mute);font-weight:600;padding:10px 10px 2px;display:none}
+@media(min-width:960px){.grp{display:block}}
+nav a{flex:none;display:flex;align-items:center;gap:10px;min-height:42px;padding:0 12px;border-radius:12px;color:inherit;text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav a .n{margin-inline-start:auto;background:var(--acc);color:var(--onacc);border-radius:9px;font-size:11px;padding:0 6px}
+main{padding:16px;max-width:1280px;width:100%}
+@media(min-width:700px){main{padding:24px 28px}}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.top h1{font-size:24px}.top p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.sim{display:inline-flex;gap:6px;align-items:center;background:light-dark(#fff3d6,#3a2c0c);color:light-dark(#4f3400,#ffd98a);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.seg button{border:0;background:none;border-radius:999px;min-height:36px;padding:0 14px;font-size:13px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+select{min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:13px;font-weight:600}
+.view{display:none}.view.on{display:block}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media(min-width:900px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.tile .k{font-size:13px;color:var(--mute);font-weight:600}
+@media(max-width:600px){.tile .v{font-size:20px!important}}
+.tile .v{font-size:26px;font-weight:700;margin-top:2px;letter-spacing:-.3px}
+.tile .d{font-size:12px;font-weight:600;margin-top:2px}
+.up{color:var(--goodtxt)}.down{color:var(--crit)}
+.grid2{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:900px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:1/-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;position:relative}
+.grid2 .card{margin-bottom:0}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.ch h2{font-size:15px}.ch p{margin:2px 0 0;font-size:12px;color:var(--t2)}
+.tbtn{border:1px solid var(--line);background:none;border-radius:999px;min-height:32px;padding:0 12px;font-size:12px;font-weight:600}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{direction:ltr;unicode-bidi:plaintext;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;fill:var(--t2);font-size:11px}
+.bar{transition:opacity .15s}.bar:hover,.bar:focus{opacity:.8;outline:none}
+.tip{position:fixed;pointer-events:none;z-index:20;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 20px #0003;border-radius:10px;padding:8px 10px;font-size:12px;display:none;min-width:120px}
+.tip b{display:block;font-size:15px}.tip .key{display:inline-block;width:12px;height:2px;background:var(--s1);vertical-align:middle;margin-inline-end:6px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-weight:600;color:var(--t2);text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);font-size:12px}
+td{padding:9px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+.tv{display:none}.card.table .tv{display:block}.card.table .cv{display:none}
+.st{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:12px}
+.st i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.scroll{overflow-x:auto}
+/* tips */
+.cats{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:38px;padding:0 14px;font-size:13px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tips{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:900px){.tips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tipc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.tipc .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mute);font-weight:600}
+.pill{border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;background:var(--soft)}
+.pri-h{background:light-dark(#fde3e3,#4a1c1c);color:light-dark(#8a1c1c,#ffb4b4)}
+.pri-m{background:light-dark(#fff3d6,#3a2c0c);color:light-dark(#4f3400,#ffd98a)}
+.pri-l{background:var(--soft);color:var(--mute)}
+.tipc h3{font-size:16px}
+.tipc p{margin:0;font-size:14px;color:var(--mute)}
+.ev{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:12px;padding:10px 12px}
+.ev b{font-family:Alexandria;font-size:20px}
+.ev span{font-size:12px;color:var(--mute)}
+.ev svg{width:110px;flex:none;margin-inline-start:auto}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:999px;min-height:40px;padding:0 16px;font-weight:700;font-size:13px}
+.btn.pri{background:var(--ink);color:var(--bg)}.btn.ghost{background:none;border:1px solid var(--line)}
+.done{opacity:.55}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;font-size:14px;display:none;z-index:30}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--t2);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="logo">LOTUS <small>لوحة المدير</small></div>
+  <nav aria-label="أقسام اللوحة">
+    <div class="grp">الإحصائيات</div>
+    <a href="#overview" data-r="overview">نظرة عامة</a>
+    <a href="#sales" data-r="sales">المبيعات والمنتجات</a>
+    <a href="#ops" data-r="ops">التشغيل والشحن</a>
+    <a href="#customers" data-r="customers">العملاء والتسويق</a>
+    <div class="grp">النصائح</div>
+    <a href="#tips" data-r="tips">كل النصائح <span class="n" id="tipCount"></span></a>
+    <div class="grp">روابط</div>
+    <a href="index.html">الاستوديو</a>
+    <a href="print.html">بوابة المطبعة</a>
+  </nav>
+</aside>
+<main>
+  <div class="top">
+    <div><h1 id="pageTitle">نظرة عامة</h1><p id="pageSub"></p></div>
+    <span class="sim" title="الأرقام في الديمو ده متولّدة للعرض، مش من طلبات حقيقية">● بيانات تجريبية</span>
+  </div>
+  <div class="filters" id="filters">
+    <div class="seg" role="group" aria-label="الفترة">
+      <button data-days="1">النهارده</button><button data-days="7">٧ أيام</button><button data-days="30" aria-pressed="true">٣٠ يوم</button><button data-days="90">٩٠ يوم</button>
+    </div>
+    <select id="gov" aria-label="المحافظة"><option value="">كل المحافظات</option></select>
+    <select id="chan" aria-label="القناة"><option value="">كل القنوات</option><option>الموقع</option><option>الموبايل</option><option>ChatGPT / Claude</option></select>
+  </div>
+
+  <section class="view" id="v-overview">
+    <div class="tiles" id="kpis"></div>
+    <div class="grid2">
+      <div class="card wide" id="c-rev"><div class="ch"><div><h2>المبيعات اليومية</h2><p>بالجنيه، بعد الخصومات وقبل الشحن</p></div><button class="tbtn">جدول</button></div><div class="cv"></div><div class="tv scroll"></div></div>
+      <div class="card" id="c-funnel"><div class="ch"><div><h2>قمع التحويل</h2><p>من الزيارة لحد الدفع</p></div><button class="tbtn">جدول</button></div><div class="cv"></div><div class="tv scroll"></div></div>
+      <div class="card" id="c-pay"><div class="ch"><div><h2>طرق الدفع</h2><p>نسبة الطلبات</p></div><button class="tbtn">جدول</button></div><div class="cv"></div><div class="tv scroll"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-sales">
+    <div class="grid2">
+      <div class="card" id="c-fits"><div class="ch"><div><h2>الطلبات حسب القصّة</h2><p>عدد القطع</p></div><button class="tbtn">جدول</button></div><div class="cv"></div><div class="tv scroll"></div></div>
+      <div class="card" id="c-colors"><div class="ch"><div><h2>أكتر الألوان طلبًا</h2><p>عدد القطع</p></div><button class="tbtn">جدول</button></div><div class="cv"></div><div class="tv scroll"></div></div>
+      <div class="card wide"><div class="ch"><div><h2>أكتر التصاميم مبيعًا</h2><p>في الفترة المختارة</p></div></div><div class="scroll"><table id="t-designs"></table></div></div>
+      <div class="card" id="c-size"><div class="ch"><div><h2>المقاسات</h2><p>عدد القطع</p></div><button class="tbtn">جدول</button></div><div class="cv"></div><div class="tv scroll"></div></div>
+      <div class="card" id="c-print"><div class="ch"><div><h2>حجم الطباعة</h2><p>عدد القطع</p></div><button class="tbtn">جدول</button></div><div class="cv"></div><div class="tv scroll"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-ops">
+    <div class="tiles" id="opsKpis"></div>
+    <div class="grid2">
+      <div class="card wide"><div class="ch"><div><h2>أداء شركات الشحن</h2><p>نسبة التسليم من أول مرة، ومتوسط أيام التوصيل، والمرتجعات</p></div></div><div class="scroll"><table id="t-couriers"></table></div></div>
+      <div class="card wide"><div class="ch"><div><h2>المطابع</h2><p>الالتزام بمعاد التسليم (SLA) ونسبة الرفض في فحص الجودة</p></div></div><div class="scroll"><table id="t-printers"></table></div></div>
+      <div class="card wide" id="c-govs"><div class="ch"><div><h2>الطلبات حسب المحافظة</h2><p>أعلى ٨ محافظات</p></div><button class="tbtn">جدول</button></div><div class="cv"></div><div class="tv scroll"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-customers">
+    <div class="tiles" id="custKpis"></div>
+    <div class="grid2">
+      <div class="card" id="c-chan"><div class="ch"><div><h2>الطلبات حسب القناة</h2><p>منها اللي جه من ChatGPT و Claude عن طريق الـ MCP</p></div><button class="tbtn">جدول</button></div><div class="cv"></div><div class="tv scroll"></div></div>
+      <div class="card" id="c-coupons"><div class="ch"><div><h2>الكوبونات</h2><p>عدد مرات الاستخدام</p></div><button class="tbtn">جدول</button></div><div class="cv"></div><div class="tv scroll"></div></div>
+      <div class="card wide" id="c-new"><div class="ch"><div><h2>العملاء الجداد يوميًا</h2><p>أول طلب في الفترة</p></div><button class="tbtn">جدول</button></div><div class="cv"></div><div class="tv scroll"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-tips">
+    <div class="filters">
+      <div class="cats" id="tipCats" role="group" aria-label="نوع النصيحة"></div>
+      <select id="tipState" aria-label="الحالة"><option value="open">الجديدة</option><option value="done">اللي اتنفّذت</option><option value="all">الكل</option></select>
+    </div>
+    <div class="tips" id="tipList"></div>
+    <p class="mute" style="color:var(--mute);font-size:12px;margin-top:16px">النصايح بتطلع أوتوماتيك من نفس أرقام لوحة الإحصائيات: كل نصيحة فيها الرقم اللي بنيت عليه، والإجراء المقترح، والأثر المتوقع. أي إجراء بتختاره بيتسجّل باسمك.</p>
+  </section>
+</main>
+</div>
+<div class="tip" id="tip" role="status"></div>
+<div class="toast" id="toast"></div>
+<script>
+// ---------- simulated data (seeded, deterministic) ----------
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const AR=n=>Number(n).toLocaleString('ar-EG');
+const EGP=n=>AR(Math.round(n))+' ج.م';
+const PCT=n=>AR((n*100).toFixed(1))+'٪';
+const GOVS=['القاهرة','الجيزة','الإسكندرية','القليوبية','الدقهلية','الشرقية','الغربية','المنوفية','أسيوط','بورسعيد'];
+const GW=[30,22,14,7,6,5,4,4,4,4];
+const FITS=['عادي','أوفر سايز','سليم','كروب','كم طويل','بولو','هودي'],FW=[30,26,8,10,9,7,10],FP=[499,559,499,519,589,649,899];
+const COLORS=['أسود','أبيض','كحلي','بيج','نبيتي','زيتي','سماوي','رمادي'],CW=[34,22,12,10,7,6,5,4];
+const SIZES=['S','M','L','XL','XXL'],SW=[10,27,32,21,10];
+const PRINTS=['صغير','وسط','كبير','كامل'],PW=[14,46,30,10];
+const PAYS=['الدفع عند الاستلام','محافظ (فودافون كاش…)','كارت بنكي / ميزة','InstaPay','تقسيط valU'],PYW=[52,19,16,9,4];
+const CHANS=['الموقع','الموبايل','ChatGPT / Claude'],CHW=[38,52,10];
+const COUPONS=['WELCOME10','RAMADAN','LOTUS2X','STUDENT15'],COW=[45,25,18,12];
+const DESIGNS=['مش فاضي','القاهرة EST 969','لوتس — الشعار','اسكندرية قلبي','قهوة الأول','ستايل نوبي','فرعون مودرن','اكتب اسمك'];
+const pick=(w)=>{const s=w.reduce((a,b)=>a+b,0);let r=rnd()*s;for(let i=0;i<w.length;i++){r-=w[i];if(r<=0)return i}return w.length-1};
+const ORD=[];const T0=new Date(2026,11,16);T0.setHours(0,0,0,0);
+for(let d=0;d<90;d++){const day=new Date(T0-d*864e5);const wk=day.getDay();const base=38+Math.sin((90-d)/9)*6+(90-d)*0.18+(wk==4||wk==5?14:0);
+  const n=Math.max(8,Math.round(base+(rnd()-.5)*14));
+  for(let i=0;i<n;i++){const f=pick(FW),q=rnd()<.82?1:2,ps=pick(PW),disc=rnd()<.22?.1:0;
+    ORD.push({d,gov:GOVS[pick(GW)],fit:f,color:pick(CW),size:pick(SW),print:ps,qty:q,pay:pick(PYW),chan:CHANS[pick(CHW)],design:pick([20,14,12,10,9,8,7,6]),
+      total:(FP[f]+[0,30,60,110][ps])*q*(1-disc),coupon:disc?pick(COW):-1,ret:rnd()<.045,newc:rnd()<.38})}}
+// funnel base
+const COUR=[{n:'Bosta',del:.93,days:2.1,ret:.038,cod:'أسبوعي'},{n:'Mylerz',del:.9,days:2.6,ret:.052,cod:'أسبوعي'},{n:'J&T Express',del:.88,days:3.0,ret:.061,cod:'كل أسبوعين'},{n:'Aramex',del:.91,days:2.8,ret:.044,cod:'كل أسبوعين'}];
+const PRN=[{n:'مطبعة الفجالة',sla:.96,rej:.018,load:.72,t:'DTF'},{n:'ستوديو المعادي',sla:.91,rej:.026,load:.88,t:'DTG'},{n:'مطبعة سموحة (إسكندرية)',sla:.84,rej:.041,load:.95,t:'DTF'}];
+
+// ---------- state ----------
+const S={days:30,gov:'',chan:''};
+const sel=()=>ORD.filter(o=>o.d<S.days&&(!S.gov||o.gov===S.gov)&&(!S.chan||o.chan===S.chan));
+const prev=()=>ORD.filter(o=>o.d>=S.days&&o.d<2*S.days&&(!S.gov||o.gov===S.gov)&&(!S.chan||o.chan===S.chan));
+const sum=(a,f)=>a.reduce((s,o)=>s+f(o),0);
+const count=(a,key,labels)=>labels.map((l,i)=>({l,v:sum(a.filter(o=>o[key]===i),o=>o.qty)}));
+
+// ---------- tooltip ----------
+const tip=document.getElementById('tip');
+function showTip(e,label,val){tip.replaceChildren();const b=document.createElement('b');b.textContent=val;const s=document.createElement('span');const k=document.createElement('i');k.className='key';s.append(k,document.createTextNode(label));tip.append(b,s);tip.style.display='block';
+  const r=e.target.getBoundingClientRect?e.target.getBoundingClientRect():null;const x=e.clientX||(r?r.left+r.width/2:0),y=e.clientY||(r?r.top:0);
+  tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,Math.max(8,x+12))+'px';tip.style.top=Math.max(8,y-tip.offsetHeight-12)+'px'}
+const hideTip=()=>tip.style.display='none';
+const NS='http://www.w3.org/2000/svg';const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+
+// ---------- charts ----------
+function tableView(card,rows,h1,h2){const box=card.querySelector('.tv');box.replaceChildren();const t=document.createElement('table');const hr=t.insertRow();[h1,h2].forEach(h=>{const th=document.createElement('th');th.textContent=h;hr.appendChild(th)});rows.forEach(r=>{const tr=t.insertRow();tr.insertCell().textContent=r.l;tr.insertCell().textContent=r.f});box.appendChild(t)}
+function hbars(id,data,fmt,opt={}){const card=document.getElementById(id),box=card.querySelector('.cv');box.replaceChildren();
+  const W=Math.max(280,box.clientWidth||card.clientWidth-32),rowH=30,lw=opt.lw||120,H=data.length*rowH;const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':card.querySelector('h2').textContent,style:'direction:ltr'},box);
+  const mx=Math.max(...data.map(d=>d.v))||1;const total=sum(data,d=>d.v);
+  data.forEach((d,i)=>{const y=i*rowH;const w=(W-lw-70)*d.v/mx;
+    const t=el('text',{x:W,y:y+rowH/2+4,'text-anchor':'end',style:'fill:var(--ink);font-size:12px'},svg);t.textContent=d.l;
+    const fill=opt.colors?opt.colors[i]:'var(--s1)';
+    const x0=W-lw-8;const b=el('path',{d:`M${x0},${y+7} h${-Math.max(w-4,0)} a4,4 0 0 1 -4,4 v${rowH-22} a4,4 0 0 1 4,4 h${Math.max(w-4,0)} z`,fill,class:'bar',tabindex:0},svg);
+    const label=fmt(d,total);const v=el('text',{x:x0-w-6,y:y+rowH/2+4,'text-anchor':'end',style:'fill:var(--ink);font-size:12px;font-weight:600'},svg);v.textContent=label;
+    const hit=el('rect',{x:0,y,width:W,height:rowH,fill:'transparent'},svg);
+    const on=e=>showTip(e,d.l,label);hit.addEventListener('pointermove',on);hit.addEventListener('pointerleave',hideTip);b.addEventListener('focus',e=>showTip(e,d.l,label));b.addEventListener('blur',hideTip)});
+  tableView(card,data.map(d=>({l:d.l,f:fmt(d,total)})),opt.h1||'البند',opt.h2||'القيمة')}
+function line(id,series,fmt){const card=document.getElementById(id),box=card.querySelector('.cv');box.replaceChildren();
+  const W=Math.max(300,box.clientWidth||card.clientWidth-32),H=W<600?200:240,pl=8,pr=70,pt=10,pb=24;const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':card.querySelector('h2').textContent,style:'direction:ltr'},box);
+  const mx=Math.max(...series.map(s=>s.v))*1.1||1;const n=series.length;const X=i=>pl+(W-pl-pr)*(n<2?.5:i/(n-1)),Y=v=>pt+(H-pt-pb)*(1-v/mx);
+  for(let k=0;k<=4;k++){const v=mx*k/4;el('line',{x1:pl,x2:W-pr,y1:Y(v),y2:Y(v),stroke:k?'var(--grid)':'var(--axis)','stroke-width':1},svg);const t=el('text',{x:W-pr+10,y:Y(v)+4},svg);t.textContent=fmt.axis(v)}
+  const step=Math.max(1,Math.ceil(n/(W<600?4:7)));series.forEach((s,i)=>{if(i%step===0||i===n-1){const t=el('text',{x:X(i),y:H-6,'text-anchor':'middle'},svg);t.textContent=s.t}});
+  el('path',{d:series.map((s,i)=>(i?'L':'M')+X(i)+','+Y(s.v)).join(''),fill:'none',stroke:'var(--s1)','stroke-width':2,'stroke-linejoin':'round'},svg);
+  const ch=el('line',{y1:pt,y2:H-pb,stroke:'var(--axis)','stroke-width':1,visibility:'hidden'},svg);const dot=el('circle',{r:4,fill:'var(--s1)',stroke:'var(--card)','stroke-width':2,visibility:'hidden'},svg);
+  const hit=el('rect',{x:pl,y:pt,width:W-pl-pr,height:H-pt-pb,fill:'transparent',tabindex:0},svg);
+  const at=(i,e)=>{const s=series[i];ch.setAttribute('x1',X(i));ch.setAttribute('x2',X(i));ch.setAttribute('visibility','visible');dot.setAttribute('cx',X(i));dot.setAttribute('cy',Y(s.v));dot.setAttribute('visibility','visible');showTip(e,s.t,fmt.val(s.v))};
+  hit.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect();const fx=(e.clientX-r.left)/r.width*W;const i=Math.max(0,Math.min(n-1,Math.round((fx-pl)/(W-pl-pr)*(n-1))));at(i,e)});
+  let ki=n-1;hit.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')ki=Math.max(0,ki-1);else if(e.key==='ArrowRight')ki=Math.min(n-1,ki+1);else return;const r=svg.getBoundingClientRect();at(ki,{clientX:r.left+X(ki)/W*r.width,clientY:r.top+Y(series[ki].v)/H*r.height})});
+  const off=()=>{ch.setAttribute('visibility','hidden');dot.setAttribute('visibility','hidden');hideTip()};hit.addEventListener('pointerleave',off);hit.addEventListener('blur',off);
+  tableView(card,series.map(s=>({l:s.t,f:fmt.val(s.v)})),'اليوم','القيمة')}
+function daily(a,f){const out=[];for(let d=S.days-1;d>=0;d--){const day=new Date(T0-d*864e5);out.push({t:day.toLocaleDateString('ar-EG',{day:'numeric',month:'short'}),v:sum(a.filter(o=>o.d===d),f)})}return out}
+function tilesHTML(box,items){box.replaceChildren();items.forEach(it=>{const t=document.createElement('div');t.className='tile';const k=document.createElement('div');k.className='k';k.textContent=it.k;const v=document.createElement('div');v.className='v';v.textContent=it.v;t.append(k,v);
+  if(it.d!=null&&isFinite(it.d)){const d=document.createElement('div');const good=it.inv?it.d<0:it.d>=0;d.className='d '+(good?'up':'down');d.textContent=(it.d>=0?'▲ ':'▼ ')+AR(Math.abs(it.d*100).toFixed(1))+'٪ عن الفترة اللي قبلها';t.append(d)}box.append(t)})}
+function table(id,head,rows){const t=document.getElementById(id);t.replaceChildren();const hr=t.insertRow();head.forEach(h=>{const th=document.createElement('th');th.textContent=h;hr.appendChild(th)});rows.forEach(r=>{const tr=t.insertRow();r.forEach(c=>{const td=tr.insertCell();if(c instanceof Node)td.append(c);else td.textContent=c})})}
+function status(level,label){const s=document.createElement('span');s.className='st';const i=document.createElement('i');i.style.background={good:'var(--good)',warn:'var(--warn)',crit:'var(--crit)'}[level];const ic={good:'✓',warn:'!',crit:'✕'}[level];s.append(i,document.createTextNode(ic+' '+label));return s}
+
+function render(){
+  const a=sel(),p=prev();const rev=sum(a,o=>o.total),prevRev=sum(p,o=>o.total),n=a.length,pn=p.length;const pcs=sum(a,o=>o.qty);
+  const visits=Math.round(n/0.031),pvisits=Math.round(pn/0.029);
+  tilesHTML(document.getElementById('kpis'),[{k:'المبيعات',v:EGP(rev),d:prevRev?rev/prevRev-1:null},{k:'الطلبات',v:AR(n),d:pn?n/pn-1:null},{k:'متوسط الطلب',v:EGP(n?rev/n:0),d:pn?(rev/n)/(prevRev/pn)-1:null},{k:'معدل التحويل',v:PCT(n/visits),d:pn?(n/visits)/(pn/pvisits)-1:null}]);
+  line('c-rev',daily(a,o=>o.total),{axis:v=>AR(Math.round(v/1000))+' ألف',val:v=>EGP(v)});
+  const F=[{l:'زيارة',v:visits},{l:'فتح الاستوديو',v:Math.round(visits*.41)},{l:'أضاف للسلة',v:Math.round(n/0.38)},{l:'بدأ الدفع',v:Math.round(n/0.62)},{l:'دفع',v:n}];
+  hbars('c-funnel',F,d=>AR(d.v),{colors:['#84b9f3','#519ced','#257de0','#1b64be','#1757ac'],h1:'المرحلة',h2:'العدد',lw:96});
+  hbars('c-pay',count(a.map(o=>({...o,qty:1})),'pay',PAYS),(d,t)=>PCT(d.v/t),{lw:150,h1:'طريقة الدفع',h2:'النسبة'});
+  hbars('c-fits',count(a,'fit',FITS).sort((x,y)=>y.v-x.v),d=>AR(d.v),{lw:80,h1:'القصّة',h2:'القطع'});
+  hbars('c-colors',count(a,'color',COLORS).sort((x,y)=>y.v-x.v),d=>AR(d.v),{lw:70,h1:'اللون',h2:'القطع'});
+  hbars('c-size',count(a,'size',SIZES),d=>AR(d.v),{lw:50,h1:'المقاس',h2:'القطع'});
+  hbars('c-print',count(a,'print',PRINTS),d=>AR(d.v),{lw:60,h1:'الحجم',h2:'القطع'});
+  table('t-designs',['التصميم','القطع','المبيعات','القصّة الأكتر'],DESIGNS.map((l,i)=>{const x=a.filter(o=>o.design===i);return {l,q:sum(x,o=>o.qty),r:sum(x,o=>o.total),f:FITS[[0,1,0,0,1,6,0,0][i]]}}).sort((x,y)=>y.q-x.q).map(d=>[d.l,AR(d.q),EGP(d.r),d.f]));
+  // ops
+  const late=Math.round(n*.06),inprint=Math.round(n/S.days*1.4);
+  tilesHTML(document.getElementById('opsKpis'),[{k:'تحت الطباعة دلوقتي',v:AR(inprint)},{k:'متأخر عن الـ SLA',v:AR(late),d:-.12,inv:true},{k:'متوسط وقت الطباعة',v:AR(19)+' ساعة',d:-.05,inv:true},{k:'نسبة المرتجعات',v:PCT(sum(a,o=>o.ret)/Math.max(n,1)),d:.08,inv:true}]);
+  table('t-couriers',['الشركة','الشحنات','تسليم من أول مرة','متوسط الأيام','المرتجعات','تحصيل الكاش'],COUR.map((c,i)=>{const sh=Math.round(n*[.46,.27,.15,.12][i]);return [c.n,AR(sh),status(c.del>=.92?'good':c.del>=.89?'warn':'crit',PCT(c.del)),AR(c.days),status(c.ret<.045?'good':c.ret<.055?'warn':'crit',PCT(c.ret)),c.cod]}));
+  table('t-printers',['المطبعة','التقنية','الضغط الحالي','الالتزام بالمعاد','رفض الجودة'],PRN.map(r=>[r.n,r.t,status(r.load<.8?'good':r.load<.9?'warn':'crit',PCT(r.load)),status(r.sla>=.95?'good':r.sla>=.9?'warn':'crit',PCT(r.sla)),status(r.rej<.02?'good':r.rej<.03?'warn':'crit',PCT(r.rej))]));
+  const gv=GOVS.map(l=>({l,v:a.filter(o=>o.gov===l).length})).sort((x,y)=>y.v-x.v).slice(0,8);
+  hbars('c-govs',gv,d=>AR(d.v),{lw:90,h1:'المحافظة',h2:'الطلبات'});
+  // customers
+  const nc=a.filter(o=>o.newc).length;
+  tilesHTML(document.getElementById('custKpis'),[{k:'عملاء جداد',v:AR(nc),d:.06},{k:'نسبة العملاء الراجعين',v:PCT(1-nc/Math.max(n,1)),d:.03},{k:'طلبات من ChatGPT / Claude',v:AR(a.filter(o=>o.chan==='ChatGPT / Claude').length),d:.21},{k:'استخدام الكوبونات',v:PCT(a.filter(o=>o.coupon>=0).length/Math.max(n,1))}]);
+  hbars('c-chan',CHANS.map(l=>({l,v:a.filter(o=>o.chan===l).length})),(d,t)=>AR(d.v)+' · '+PCT(d.v/t),{lw:110,h1:'القناة',h2:'الطلبات'});
+  hbars('c-coupons',COUPONS.map((l,i)=>({l,v:a.filter(o=>o.coupon===i).length})).sort((x,y)=>y.v-x.v),d=>AR(d.v),{lw:90,h1:'الكوبون',h2:'مرات الاستخدام'});
+  line('c-new',daily(a,o=>o.newc?1:0),{axis:v=>AR(Math.round(v)),val:v=>AR(v)+' عميل'});
+}
+
+// ---------- tips ----------
+const TIPS=[
+ {id:1,cat:'مبيعات',pri:'h',t:'الأوفر سايز الأسود بيتباع ٣ أضعاف يومي الخميس والجمعة',p:'اعمل «دروب» أسبوعي لتصميم جديد على الأوفر سايز الأسود ونزّله الخميس الساعة ٦ مساءً.',ev:'٣٫١×',evs:'مبيعات الويك إند مقارنة بباقي الأيام',spark:[4,5,4,6,12,13,5],act:'جدولة دروب الخميس',impact:'+٨–١٢٪ مبيعات أسبوعية'},
+ {id:2,cat:'تشغيل',pri:'h',t:'مطبعة سموحة شغّالة بـ ٩٥٪ من طاقتها والتأخير زاد',p:'حوّل طلبات الإسكندرية الـ DTF الزيادة لمطبعة الفجالة لحد ما الضغط ينزل تحت ٨٥٪.',ev:'٨٤٪',evs:'التزام بالمعاد (المستهدف ٩٥٪)',spark:[96,95,93,90,88,86,84],act:'تحويل ٣٠٪ من الطلبات',impact:'تقليل التأخير حوالي ٤٠٪'},
+ {id:3,cat:'شحن',pri:'h',t:'J&T عندها أعلى نسبة مرتجعات في الصعيد',p:'خلّي أسيوط والمنيا وسوهاج على Bosta، وفعّل تأكيد الطلب بواتساب قبل الشحن للدفع عند الاستلام.',ev:'٦٫١٪',evs:'مرتجعات J&T مقابل ٣٫٨٪ لـ Bosta',spark:[4,5,5,6,6,7,6],act:'تغيير قاعدة التوزيع',impact:'توفير حوالي ٩ آلاف ج.م/شهر'},
+ {id:4,cat:'مبيعات',pri:'m',t:'الناس بتسيب السلة عند مصاريف الشحن',p:'شحن مجاني فوق ١٠٠٠ ج.م بيرفع متوسط الطلب. جرّبه أسبوعين على نص الزوار (A/B).',ev:'٣٨٪',evs:'من اللي بيوصلوا لصفحة الشحن بيمشوا',spark:[30,33,35,36,38,37,38],act:'تشغيل تجربة A/B',impact:'+٦٪ متوسط الطلب'},
+ {id:5,cat:'تسويق',pri:'m',t:'الطلبات من ChatGPT و Claude زادت ٢١٪',p:'اعمل كوبون خاص بالـ MCP (AI10) وزوّد التصاميم الجاهزة اللي الأداة بتقترحها.',ev:'+٢١٪',evs:'طلبات عن طريق الـ MCP',spark:[3,4,4,5,6,7,8],act:'إنشاء كوبون AI10',impact:'قناة جديدة بتكلفة اكتساب قليلة'},
+ {id:6,cat:'مخزون',pri:'m',t:'البيج والزيتي هيخلصوا في مقاس L خلال ٥ أيام',p:'اطلب ٢٠٠ قطعة بيج و١٢٠ زيتي مقاس L من المورّد النهارده.',ev:'٥ أيام',evs:'المتوقع قبل ما المخزون يخلص',spark:[90,80,66,55,40,28,18],act:'إرسال طلب للمورّد',impact:'تجنّب نفاد المخزون'},
+ {id:7,cat:'تجربة المستخدم',pri:'l',t:'٢٢٪ بيختاروا أبيض على تصميم أبيض',p:'فاحص الألوان بيحذّرهم وبيقترح لون تاني. خلّي الاقتراح يتطبّق بضغطة واحدة بدل تحذير وبس.',ev:'٢٢٪',evs:'من التصاميم الفاتحة اتحطّت على أبيض',spark:[25,24,23,22,22,21,22],act:'فتح تاسك للفريق',impact:'أقل شكاوى جودة'},
+ {id:8,cat:'تسويق',pri:'l',t:'الطلاب بيستخدموا STUDENT15 أكتر في أول الترم',p:'جدّد حملة الجامعات في فبراير، وركّز على تصاميم الكليات والأسماء.',ev:'١٢٪',evs:'من الطلبات بالكوبون',spark:[5,6,9,14,12,8,6],act:'إضافة لتقويم الحملات',impact:'+٥٠٠ طلب في الموسم'},
+];
+let tipCat='الكل';const TS=JSON.parse(localStorage.getItem('lotus-tips')||'{}');
+function spark(vals){const W=110,H=32;const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,'aria-hidden':'true',style:'direction:ltr'});const mx=Math.max(...vals),mn=Math.min(...vals);
+  el('path',{d:vals.map((v,i)=>(i?'L':'M')+(i*(W-4)/(vals.length-1)+2)+','+(H-3-(H-6)*(v-mn)/((mx-mn)||1))).join(''),fill:'none',stroke:'var(--s1)','stroke-width':2},svg);return svg}
+function renderTips(){const cats=['الكل',...new Set(TIPS.map(t=>t.cat))];const cb=document.getElementById('tipCats');cb.replaceChildren();
+  cats.forEach(c=>{const b=document.createElement('button');b.className='chip';b.textContent=c;b.setAttribute('aria-pressed',c===tipCat);b.onclick=()=>{tipCat=c;renderTips()};cb.append(b)});
+  const st=document.getElementById('tipState').value;const box=document.getElementById('tipList');box.replaceChildren();
+  const list=TIPS.filter(t=>(tipCat==='الكل'||t.cat===tipCat)&&(st==='all'||(st==='done')===!!TS[t.id]));
+  document.getElementById('tipCount').textContent=AR(TIPS.filter(t=>!TS[t.id]).length);
+  if(!list.length){const p=document.createElement('p');p.textContent='مفيش نصايح هنا دلوقتي.';p.style.color='var(--mute)';box.append(p)}
+  list.forEach(t=>{const c=document.createElement('article');c.className='tipc'+(TS[t.id]?' done':'');
+    const m=document.createElement('div');m.className='meta';const pr=document.createElement('span');pr.className='pill pri-'+t.pri;pr.textContent={h:'أولوية عالية',m:'متوسطة',l:'منخفضة'}[t.pri];const ca=document.createElement('span');ca.textContent=t.cat;const im=document.createElement('span');im.textContent='الأثر: '+t.impact;m.append(pr,ca,im);
+    const h=document.createElement('h3');h.textContent=t.t;const p=document.createElement('p');p.textContent=t.p;
+    const ev=document.createElement('div');ev.className='ev';const b=document.createElement('b');b.textContent=t.ev;const s=document.createElement('span');s.textContent=t.evs;ev.append(b,s,spark(t.spark));
+    const acts=document.createElement('div');acts.className='acts';
+    if(TS[t.id]){const d=document.createElement('span');d.style.cssText='font-weight:700;font-size:13px;color:var(--goodtxt)';d.textContent=TS[t.id]==='done'?'✓ اتنفّذت':'اتأجّلت';const u=document.createElement('button');u.className='btn ghost';u.textContent='رجّعها';u.onclick=()=>{delete TS[t.id];save()};acts.append(d,u)}
+    else{const a=document.createElement('button');a.className='btn pri';a.textContent=t.act;a.onclick=()=>{TS[t.id]='done';save();toast('اتسجّل: '+t.act)};
+      const l=document.createElement('button');l.className='btn ghost';l.textContent='أجّلها';l.onclick=()=>{TS[t.id]='later';save()};acts.append(a,l)}
+    c.append(m,h,p,ev,acts);box.append(c)})}
+function save(){localStorage.setItem('lotus-tips',JSON.stringify(TS));renderTips()}
+function toast(s){const t=document.getElementById('toast');t.textContent=s;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2200)}
+document.getElementById('tipState').onchange=renderTips;
+
+// ---------- routing & filters ----------
+const TITLES={overview:['نظرة عامة','أهم الأرقام في الفترة المختارة'],sales:['المبيعات والمنتجات','القصّات والألوان والتصاميم'],ops:['التشغيل والشحن','المطابع وشركات الشحن'],customers:['العملاء والتسويق','القنوات والكوبونات'],tips:['النصائح','اقتراحات مبنية على أرقامك، مرتّبة حسب الأولوية']};
+function route(){const r=(location.hash.slice(1)||'overview');const k=TITLES[r]?r:'overview';document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+k));
+  document.querySelectorAll('nav a[data-r]').forEach(a=>{if(a.dataset.r===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.getElementById('pageTitle').textContent=TITLES[k][0];document.getElementById('pageSub').textContent=TITLES[k][1];
+  document.getElementById('filters').style.display=k==='tips'?'none':'flex';if(k==='tips')renderTips();else render()}
+addEventListener('resize',()=>{clearTimeout(route.t);route.t=setTimeout(render,150)});
+addEventListener('hashchange',route);
+document.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-days]').forEach(x=>x.setAttribute('aria-pressed',x===b));S.days=+b.dataset.days;render()});
+const g=document.getElementById('gov');GOVS.forEach(x=>{const o=document.createElement('option');o.textContent=x;g.append(o)});g.onchange=()=>{S.gov=g.value;render()};
+document.getElementById('chan').onchange=e=>{S.chan=e.target.value;render()};
+document.querySelectorAll('.tbtn').forEach(b=>b.onclick=()=>{const c=b.closest('.card');c.classList.toggle('table');b.textContent=c.classList.contains('table')?'رسم':'جدول'});
+render();renderTips();route();
+</script>
+</body>
+</html>

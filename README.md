@@ -11,6 +11,12 @@
 | `docs/REQUIREMENTS.md` | وثيقة المتطلبات: الرؤية، والأدوار، والقصص الثلاث، والدفع، والمطبعة، والأدمن، والـ Roadmap |
 | `docs/screens/` | صور شاشات الديمو: الاستوديو بكل القصّات، والسلة، والدفع، وتتبع الطلب (موبايل وديسكتوب) |
 | `demo/index.html` | الديمو التفاعلي: صفحة واحدة شغّالة بـ three.js |
+| `demo/admin.html` | لوحة المدير: مجموعة إحصائيات (نظرة عامة، المبيعات، التشغيل، العملاء) ومجموعة نصائح |
+| `demo/print.html` | بوابة المطبعة: طابور الشغل، وتفاصيل الطلب والملفات، وفحص الجودة، والتسليم للمندوب، والأداء |
+| `mcp/` | سيرفر MCP: التصميم والطلب والتتبع والإشعارات من ChatGPT و Claude (شوف `docs/MCP.md`) |
+| `docs/MCP.md` | إزاي العميل يطلب من ChatGPT و Claude، وليه الإشعارات بتطلع من عندنا |
+| `docs/DELIVERY_INTEGRATIONS.md` | بحث شركات الشحن في مصر، والتوصية (Bosta، و ShipBlu احتياطي)، وتصميم التكامل |
+| `docs/GAME_DESIGN.md` | خطة لعبة «سبع بتلات»: القصة، والبطلة، والهدف، وحلقة اللعب، والاقتصاد، والـ MVP |
 | `design/ui-canvas/` | نماذج الـ UI: ٣ قصص × ٣ ثيمات، ونسخ الموبايل، وشاشات السلة والدفع والتتبع |
 | `assets/3d/models/` | ٧ موديلات GLB معمولة بمحاكاة القماش: عادي، وأوفر سايز، وسليم، وكروب، وكم طويل، وبولو، وهودي |
 | `assets/3d/previews/` | رندرات الموديلات من Blender |
@@ -24,7 +30,7 @@ python3 -m http.server 8000
 # افتح بعدها http://localhost:8000/demo/
 ```
 
-الديمو بيحمّل three.js من jsDelivr، والموديلات من `assets/3d/models/`.
+الديمو بيحمّل three.js من jsDelivr، والموديلات من `assets/3d/models/`. الموديلات مضغوطة بـ meshopt، والـ textures بـ WebP، وحجم الموديل ٢٠٠-٣٧٠ ك.ب بعد ما كان ١-٢.٤ م.ب. لوحة المدير على `/demo/admin.html`، وبوابة المطبعة على `/demo/print.html`.
 
 ## الشاشات (موبايل)
 
@@ -35,6 +41,28 @@ python3 -m http.server 8000
 | السلة | الدفع والتوصيل | تتبع الطلب |
 |---|---|---|
 | ![](docs/screens/mobile-05-cart.png) | ![](docs/screens/mobile-06-checkout.png) | ![](docs/screens/mobile-07-tracking.png) |
+
+## لوحة المدير
+
+| نظرة عامة | التشغيل | النصايح |
+|---|---|---|
+| ![](docs/screens/admin-01-overview.png) | ![](docs/screens/admin-02-ops.png) | ![](docs/screens/admin-03-tips.png) |
+
+كل الأرقام في اللوحة بيانات تجريبية، ومكتوب عليها كده.
+
+## بوابة المطبعة
+
+| طابور الشغل | تفاصيل الطلب | التسليم للمندوب | موبايل |
+|---|---|---|---|
+| ![](docs/screens/print-01-queue.png) | ![](docs/screens/print-02-job.png) | ![](docs/screens/print-03-pickup.png) | ![](docs/screens/print-mobile.png) |
+
+## ChatGPT و Claude (MCP)
+
+![كارت المعاينة جوّه الشات](docs/screens/mcp-widget.png)
+
+```bash
+cd mcp && npm install && npm test
+```
 
 ## الموديلات 3D
 

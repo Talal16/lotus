@@ -68,14 +68,30 @@ bash pipeline/sim/build_all.sh      # كل قصّة بتاخد من ٤ لـ ١٢
 
 الإحداثيات: y لفوق، والوش ناحية +z، والوحدة متر.
 
+### الضغط للإنتاج
+
+الملفات اللي في `models/` مضغوطة:
+- الهندسة متضغطة بـ **meshopt** وبـ quantization (`EXT_meshopt_compression` + `KHR_mesh_quantization`).
+- الـ normal map بقت **WebP** مقاس 1024.
+- حجم الموديل بقى ٢٠٠-٣٧٠ ك.ب، بعد ما كان من ١ لـ ٢.٤ م.ب.
+- `_AO` و `_RIB` فضلوا float زي ما هم.
+
+```bash
+npx @gltf-transform/cli@4 optimize raw.glb models/regular.glb \
+  --compress meshopt --texture-compress webp --texture-size 1024 --simplify false --instance false
+```
+
+اللودر لازم يتضبط عليه `setMeshoptDecoder(MeshoptDecoder)`. والـ quantization بيحط scale على الـ node، و`lotus-garment.js` بيرجّعه أرقام بالمتر (`bakeQ`)، لأن الـ shader بيقرا مكان النقطة على طول.
+
 ## الاستخدام في الموقع (`web/lotus-garment.js`)
 
 ```js
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createGarment } from './lotus-garment.js';
 
-const g = await createGarment(THREE, GLTFLoader, '/3d/models/regular.glb', { fit: 'regular', color: '#1c2a48' });
+const g = await createGarment(THREE, GLTFLoader, '/3d/models/regular.glb', { fit: 'regular', color: '#1c2a48', meshopt: MeshoptDecoder });
 scene.add(g.mesh);
 g.setColor('#6b1f2a');
 g.setPrint('front', designCanvas, { size: 0.28 });   // عرض الطباعة بالمتر

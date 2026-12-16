@@ -92,6 +92,7 @@ nav.cats{display:flex;gap:6px;overflow-x:auto;order:3;flex-basis:100%;padding:0 
 .prog{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(6px);font-weight:600}
 .prog.on{display:flex}.prog .bar{width:60%}
 .toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:9;display:none}
+.team{font-size:12px;color:var(--mute);text-decoration:none;padding:6px 8px;border:1px solid var(--line);border-radius:999px}.team:hover{color:var(--ink,inherit)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -100,6 +101,7 @@ nav.cats{display:flex;gap:6px;overflow-x:auto;order:3;flex-basis:100%;padding:0 
  <div class="logo"><svg width="28" height="22" viewBox="0 0 34 26" aria-hidden="true"><path d="M17 2C13 8 13 16 17 24C21 16 21 8 17 2Z" fill="var(--acc)"/><path d="M17 24C11 20 6 15 3 8C10 9 15 14 17 24Z" fill="var(--acc)" opacity=".6"/><path d="M17 24C23 20 28 15 31 8C24 9 19 14 17 24Z" fill="var(--acc)" opacity=".6"/></svg>LOTUS</div>
  <nav class="cats" id="cats" aria-label="الأقسام"></nav>
  <span style="flex:1"></span>
+ <a class="team" href="print.html">المطبعة</a><a class="team" href="admin.html">المدير</a>
  <button class="icon" id="toTry" aria-label="جرّبه على صورتك"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6l1.5-2h3L15 6"/></svg></button>
  <button class="icon" id="toCart" aria-label="السلة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="badge" id="cartN">0</span></button>
 </header>
@@ -184,6 +186,7 @@ nav.cats{display:flex;gap:6px;overflow-x:auto;order:3;flex-basis:100%;padding:0 
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 {
@@ -279,13 +282,14 @@ mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
    normal=normalize(mat3(T*sc,B*sc,N)*normalize(kn));}`);};
 const GLB=Object.fromEntries(['regular','oversize','slim','crop','longsleeve','polo','hoodie'].map(k=>[k,'../assets/3d/models/'+k+'.glb']));
 const WHITE=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);WHITE.needsUpdate=true;
-const loader=new GLTFLoader(),cache={};let mesh=null;
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),cache={};let mesh=null;
+function bakeQ(o){o.updateWorldMatrix(true,false);const g=o.geometry;for(const k of ['position','normal','tangent','uv']){const a=g.attributes[k];if(a&&!(a.array instanceof Float32Array)){const f=new Float32Array(a.count*a.itemSize);for(let i=0;i<a.count;i++)for(let j=0;j<a.itemSize;j++)f[i*a.itemSize+j]=a.getComponent(i,j);g.setAttribute(k,new THREE.BufferAttribute(f,a.itemSize))}}g.applyMatrix4(o.matrixWorld);const t=g.attributes.tangent;if(t){const v=new THREE.Vector3(),n=new THREE.Matrix3().setFromMatrix4(o.matrixWorld);for(let i=0;i<t.count;i++){v.set(t.getX(i),t.getY(i),t.getZ(i)).applyMatrix3(n).normalize();t.setXYZ(i,v.x,v.y,v.z)}}return g}
 function frame(g){const bb=g.boundingBox,h=bb.max.y-bb.min.y,cy=(bb.max.y+bb.min.y)/2;ctl.target.y=cy;const wd=bb.max.x-bb.min.x;const dist=Math.max(2.0,h*2.45,wd*2.25/cam.aspect);const off=cam.position.clone().sub(ctl.target).setY(0).normalize().multiplyScalar(dist);cam.position.set(ctl.target.x+off.x,cy+.08,ctl.target.z+off.z);ctl.update()}
 function loadFit(k){
  $('loading').style.display='grid';
  const done=c=>{if(mesh)scene.remove(mesh);mat.normalMap=c.nm;mat.normalScale.copy(c.ns);U.aoT.value=c.ao;U.ribProc.value=c.rp;mat.needsUpdate=true;mesh=new THREE.Mesh(c.g,mat);scene.add(mesh);frame(c.g);$('loading').style.display='none'};
  if(cache[k])return done(cache[k]);
- loader.load(GLB[k],gl=>{let o;gl.scene.traverse(x=>{if(x.isMesh)o=x});const geo=o.geometry,gm=o.material;
+ loader.load(GLB[k],gl=>{let o;gl.scene.traverse(x=>{if(x.isMesh)o=x});const geo=bakeQ(o),gm=o.material;
   const p=geo.attributes.position,uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);uv[i*2]=Math.atan2(x,z)/(2*Math.PI)*34;uv[i*2+1]=y*34}
   geo.setAttribute('kuv',new THREE.BufferAttribute(uv,2));if(!geo.attributes._rib)geo.setAttribute('_rib',new THREE.BufferAttribute(new Float32Array(p.count),1));const hasAO=!!geo.attributes._ao;if(!hasAO)geo.setAttribute('_ao',new THREE.BufferAttribute(new Float32Array(p.count).fill(1),1));
   geo.computeBoundingBox();const nm=gm.normalMap;nm.anisotropy=8;
