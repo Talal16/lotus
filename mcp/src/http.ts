@@ -8,6 +8,7 @@ import type { OAuthTokenVerifier } from '@modelcontextprotocol/sdk/server/auth/p
 import { buildServer } from './server.js';
 import { Store, type Status } from './store.js';
 import { wireNotifications, outbox } from './notify.js';
+import { shareRouter, ShareStore } from './share.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const BASE = new URL(process.env.PUBLIC_BASE_URL ?? `http://localhost:${PORT}`);
@@ -33,6 +34,9 @@ const verifier: OAuthTokenVerifier = {
 };
 
 export const app = express();
+if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY);
+export const shares = new ShareStore();
+app.use(shareRouter(shares)); // public share & vote API (no login); mounted before the global JSON parser
 app.use(express.json({ limit: '1mb' }));
 
 if (ISSUER) app.use(mcpAuthMetadataRouter({

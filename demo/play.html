@@ -58,6 +58,10 @@ h1{font-family:Alexandria,Cairo;font-weight:900;font-size:clamp(30px,6vw,44px);m
 .story{color:#d9d2c6;font-size:14px;line-height:1.7;margin:0 0 14px}
 label.t{display:block;font-size:12px;color:#b9b1a3;margin:12px 0 6px;font-weight:700}
 .sw{display:flex;flex-wrap:wrap;gap:8px}
+.drail{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
+.drail button{flex:none;width:68px;height:68px;border-radius:12px;border:0;padding:0;background:#ffffff14;box-shadow:0 0 0 1px #ffffff26;overflow:hidden;color:#fff;font-size:11px;font-weight:700;line-height:1.3}
+.drail button[aria-pressed=true]{box-shadow:0 0 0 3px #f0b54a}.drail canvas{width:100%;height:100%;display:block}
+.drail a{flex:none;width:68px;height:68px;border-radius:12px;display:grid;place-items:center;text-align:center;font-size:11px;font-weight:700;color:#f0b54a;text-decoration:none;box-shadow:inset 0 0 0 1px #f0b54a66;padding:4px}
 .sw button{width:36px;height:36px;border-radius:50%;border:2px solid transparent;outline:2px solid transparent}
 .sw button[aria-pressed=true]{border-color:#111;outline-color:#fff}
 input[type=text]{width:100%;font:inherit;font-weight:700;color:#fff;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
@@ -112,7 +116,9 @@ input[type=text]{width:100%;font:inherit;font-weight:700;color:#fff;background:r
   <div class="logo"><svg width="22" height="18" viewBox="0 0 34 26" aria-hidden="true"><path d="M17 2C13 8 13 16 17 24C21 16 21 8 17 2Z" fill="#c9a24a"/><path d="M17 24C11 20 6 15 3 8C10 9 15 14 17 24Z" fill="#c9a24a" opacity=".6"/><path d="M17 24C23 20 28 15 31 8C24 9 19 14 17 24Z" fill="#c9a24a" opacity=".6"/></svg>LOTUS</div>
   <h1>ساحة الألوان</h1>
   <p class="story">«الباهت» نزّل غيمته الرمادية على وسط البلد، وهي بتقفل على الساحة شوية بشوية. ١٦ مصمم نازلين بالمظلّة، وكل واحد معاه رشاش بلونه. رُش الباقيين لحد ما لونك يغطّيهم، وخليك جوّه الدايرة. <b>آخر واحد لسه بلونه هو اللي يكسب.</b></p>
-  <label class="t">لون تيشيرتك (ده كمان لون الرش بتاعك)</label>
+  <label class="t">تيشيرتك من الاستوديو</label>
+  <div class="drail" id="drail"></div>
+  <label class="t" id="colL">لون تيشيرتك (ده كمان لون الرش بتاعك)</label>
   <div class="sw" id="colors"></div>
   <div class="row"><div><label class="t" for="nm">اسمك</label><input type="text" id="nm" maxlength="12" value="نون"></div><div><label class="t" for="tx">مكتوب على ضهرك</label><input type="text" id="tx" maxlength="12" value="مش فاضي"></div></div>
   <label class="t">الصعوبة</label>
@@ -140,6 +146,7 @@ input[type=text]{width:100%;font:inherit;font-weight:700;color:#fff;background:r
 <script type="module">
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import * as Art from './lotus-art.js';
 
 const $=id=>document.getElementById(id);
 const AR=n=>Number(n).toLocaleString('ar-EG');
@@ -266,15 +273,18 @@ const backTex=(text,shirt)=>{const c=document.createElement('canvas');c.width=c.
 const petal=(()=>{const s=new THREE.Shape();s.moveTo(0,0);s.bezierCurveTo(-1.1,.7,-1.1,2.1,0,2.8);s.bezierCurveTo(1.1,2.1,1.1,.7,0,0);return new THREE.ShapeGeometry(s,8)})();
 
 class Fighter{
- constructor({name,g,color,text,bot,skill=0}){
+ constructor({name,g,color,text,bot,skill=0,design=null,preset=-1}){
   this.name=name;this.gender=g;this.color=color;this.bot=bot;this.skill=skill;
-  this.base=new THREE.Color(color);this.cover=new THREE.Color('#9aa0a6');
+  this.design=design;const shirt=design?Art.COLS[design.col][1]:color;this.base=new THREE.Color(shirt);this.cover=new THREE.Color('#9aa0a6');
   const G=this.g=new THREE.Group();const L=(c)=>new THREE.MeshLambertMaterial({color:c});
-  this.shirtM=L(color);const skin=L(pick(SKIN)),pants=L(pick(['#2b2f3a','#3a4a66','#4a4237','#262626'])),shoe=L('#eeeeee');
+  this.shirtM=L(shirt);const skin=L(pick(SKIN)),pants=L(pick(['#2b2f3a','#3a4a66','#4a4237','#262626'])),shoe=L('#eeeeee');
   const leg=(x)=>{const p=new THREE.Group();p.position.set(x,.95,0);const m=new THREE.Mesh(new THREE.BoxGeometry(.21,.86,.23),pants);m.position.y=-.43;const s=new THREE.Mesh(new THREE.BoxGeometry(.23,.14,.34),shoe);s.position.set(0,-.88,.05);p.add(m,s);G.add(p);return p};
   this.legL=leg(-.13);this.legR=leg(.13);
   const torso=new THREE.Mesh(new THREE.CylinderGeometry(.34,.3,.74,12),this.shirtM);torso.scale.z=.72;torso.position.y=1.36;G.add(torso);
-  const back=new THREE.Mesh(new THREE.PlaneGeometry(.46,.46),new THREE.MeshLambertMaterial({map:backTex(text,color),transparent:true}));back.position.set(0,1.42,-.222);back.rotation.y=Math.PI;G.add(back);
+  const artTex=(rec,side)=>{const t=new THREE.CanvasTexture(Art.printCanvas(rec,side,256));t.colorSpace=THREE.SRGBColorSpace;return t};
+  let bt;if(design){const bs=Art.sideArt(design,'back')?'back':'front';bt=artTex(design,bs);Art.ready(design).then(()=>{bt.image=Art.printCanvas(design,bs,256);bt.needsUpdate=true})}else if(preset>=0)bt=artTex({back:preset},'back');else bt=backTex(text,color);
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(.46,.46),new THREE.MeshLambertMaterial({map:bt,transparent:true}));back.position.set(0,1.42,-.222);back.rotation.y=Math.PI;G.add(back);
+  if(design&&Art.sideArt(design,'front')){const ft=artTex(design,'front');Art.ready(design).then(()=>{ft.image=Art.printCanvas(design,'front',256);ft.needsUpdate=true});const fr=new THREE.Mesh(new THREE.PlaneGeometry(.36,.36),new THREE.MeshLambertMaterial({map:ft,transparent:true}));fr.position.set(0,1.44,.222);G.add(fr)}
   const arm=(x)=>{const p=new THREE.Group();p.position.set(x,1.66,0);const sl=new THREE.Mesh(new THREE.BoxGeometry(.19,.28,.19),this.shirtM);sl.position.y=-.12;const fa=new THREE.Mesh(new THREE.BoxGeometry(.14,.5,.14),skin);fa.position.y=-.45;p.add(sl,fa);p.rotation.set(-1.25,0,x>0?-.32:.32);G.add(p);return p};
   this.armL=arm(-.4);this.armR=arm(.4);
   const gun=new THREE.Group();gun.position.set(0,1.28,.5);const body=new THREE.Mesh(new THREE.BoxGeometry(.14,.16,.6),L('#2a2a2e'));const tank=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshLambertMaterial({color,emissive:color,emissiveIntensity:.25}));tank.position.set(0,.15,-.08);const nz=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,.16,8),L('#555'));nz.rotation.x=Math.PI/2;nz.position.z=.37;gun.add(body,tank,nz);G.add(gun);
@@ -340,10 +350,10 @@ function makeCrates(){for(const c of crates){scene.remove(c.m)}crates=[];
 function newMatch(){
  for(const f of fighters)f.remove();fighters=[];projs=[];feedN=0;$('feed').innerHTML='';endShown=false;
  const D=DIFF[diff];
- player=new Fighter({name:my.name||'إنت',g:'f',color:my.color,text:my.text||'LOTUS',bot:false});fighters.push(player);
+ player=new Fighter({name:my.name||'إنت',g:'f',color:my.color,text:my.text||'LOTUS',bot:false,design:myDesign()});fighters.push(player);
  const p0=freeSpot(1.5,70);player.pos.set(p0.x,48,p0.z);player.vy=-7.5;camYaw=Math.atan2(-p0.x,-p0.z);camPitch=.45;
  const names=[...NAMES].sort(()=>Math.random()-.5),cols=BOTC.filter(c=>c!==my.color).sort(()=>Math.random()-.5);
- for(let i=0;i<D.bots;i++){const [n,g]=names[i];const b=new Fighter({name:n,g,color:cols[i],text:n,bot:true});const s=freeSpot(1.5);b.pos.set(s.x,rnd(38,52),s.z);b.vy=rnd(-8,-7);b.ai.err=rnd(...D.err);b.yaw=Math.random()*7;fighters.push(b)}
+ for(let i=0;i<D.bots;i++){const [n,g]=names[i];const b=new Fighter({name:n,g,color:cols[i],text:n,bot:true,preset:Math.random()<.45?Math.floor(Math.random()*9):-1});const s=freeSpot(1.5);b.pos.set(s.x,rnd(38,52),s.z);b.vy=rnd(-8,-7);b.ai.err=rnd(...D.err);b.yaw=Math.random()*7;fighters.push(b)}
  makeCrates();
  zone={phase:0,t:0,c:new THREE.Vector2(0,0),r:150,from:{c:new THREE.Vector2(0,0),r:150},to:null};zone.to=nextCircle(zone.from,PHASES[0].r);
  time=0;matchStart=performance.now();state='play';
@@ -506,19 +516,26 @@ function endMatch(win){if(endShown)return;endShown=true;
  $('eTag').textContent=win?'🏆 كسبت':'اتلوّنت';$('eRank').textContent='#'+AR(rank);$('eTitle').textContent=win?'إنت آخر واحد لسه بلونه!':rank<=3?'قربت أوي! من التلاتة الأوائل':(player.lastBy?`${player.lastBy.name} ${player.lastBy.verb}ك`:'الغيمة بهّتتك');
  $('eKills').textContent=AR(player.kills);$('eTime').innerHTML=`<bdi dir="ltr">${AR(Math.floor(secs/60))}:${String(secs%60).padStart(2,'0').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d])}</bdi>`;$('eThreads').textContent='+'+AR(threads);
  $('eCoupon').hidden=rank>3;if(rank<=3)$('eCode').textContent='ARENA-'+Math.random().toString(36).slice(2,6).toUpperCase();
- $('printIt').href='index.html#studio';
+ {const d=myDesign();$('printIt').href=d?`index.html?d=${d.id}#studio`:'index.html#studio';$('printIt').textContent=d?'اطبع تيشيرتك ده بجد':'صمّم تيشيرتك واطبعه بجد'}
  state='end';if(document.pointerLockElement)document.exitPointerLock();$('lockHint').style.display='none';$('end').hidden=false;$('hud').hidden=true;mouseDown=false;fireHeld=false;
  if(win){burst(player.pos.clone().setY(2),BOTC,140,11,1.3);message('')}}
 
 // ───────────────────────── lobby
-const lobbyHero=new Fighter({name:'',g:'f',color:my.color,text:my.text,bot:false});lobbyHero.air=false;lobbyHero.glider.visible=false;lobbyHero.pos.set(0,0,-9);
-function rebuildHero(){lobbyHero.remove();const h=new Fighter({name:'',g:'f',color:my.color,text:my.text||'LOTUS',bot:false});h.air=false;h.glider.visible=false;h.pos.set(0,0,-9);Object.assign(lobbyHero,{g:h.g,pos:h.g.position,shirtM:h.shirtM,legL:h.legL,legR:h.legR,armL:h.armL,armR:h.armR,shadow:h.shadow,base:h.base})}
+const myDesign=()=>my.design?Art.designs.get(my.design):null;
+{const a=Art.designs.active();if(a&&my.designFor!==a.id){my.design=a.id;my.designFor=a.id}if(my.design&&!Art.designs.get(my.design))my.design=''}
+const lobbyHero=new Fighter({name:'',g:'f',color:my.color,text:my.text,bot:false,design:myDesign()});lobbyHero.air=false;lobbyHero.glider.visible=false;lobbyHero.pos.set(0,0,-9);
+function rebuildHero(){lobbyHero.remove();const h=new Fighter({name:'',g:'f',color:my.color,text:my.text||'LOTUS',bot:false,design:myDesign()});h.air=false;h.glider.visible=false;h.pos.set(0,0,-9);Object.assign(lobbyHero,{g:h.g,pos:h.g.position,shirtM:h.shirtM,legL:h.legL,legR:h.legR,armL:h.armL,armR:h.armR,shadow:h.shadow,base:h.base})}
+function paintDrail(){const a=Art.designs.list(),el=$('drail');
+ el.innerHTML=`<button data-dz="" aria-pressed="${!my.design}" aria-label="تيشيرت الساحة">تيشيرت<br>الساحة</button>`+a.map(r=>`<button data-dz="${r.id}" aria-pressed="${my.design===r.id}" aria-label="${r.name}"></button>`).join('')+`<a href="index.html#studio">+ صمّم<br>تيشيرت</a>`;
+ el.querySelectorAll('[data-dz]').forEach(b=>{if(b.dataset.dz)b.append(Art.mockup(Art.designs.get(b.dataset.dz),{w:136,h:136}));b.onclick=()=>{my.design=b.dataset.dz;paintDrail();rebuildHero()}});
+ $('colL').textContent=my.design?'لون الرش بتاعك':'لون تيشيرتك (ده كمان لون الرش بتاعك)';$('tx').closest('div').hidden=!!my.design}
+paintDrail();
 const CS=$('colors');for(const [c,n] of PALETTE){const b=document.createElement('button');b.style.background=c;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',c===my.color);b.onclick=()=>{my.color=c;for(const x of CS.children)x.setAttribute('aria-pressed',x===b);rebuildHero()};CS.append(b)}
 $('nm').value=my.name;$('tx').value=my.text;$('tx').addEventListener('input',()=>{my.text=$('tx').value.trim();clearTimeout(rebuildHero.t);rebuildHero.t=setTimeout(rebuildHero,250)});$('nm').addEventListener('input',()=>my.name=$('nm').value.trim());
 for(const b of $('diff').children)b.onclick=()=>{diff=b.dataset.d;for(const x of $('diff').children)x.setAttribute('aria-pressed',x===b)};
 $('help').innerHTML=TOUCH?'<b>التحكم:</b> الدراع الشمال للحركة · اسحب بإيدك اليمين عشان تبص · زرار «رُش» (في السهل بيرش لوحده لما حد يبقى قدامك)':'<b>التحكم:</b> WASD للحركة · الماوس للتصويب · كليك أو Space للرش · Shift للجري · Q/E للّف · M للصوت';
 const refreshStats=()=>{$('sThreads').textContent=AR(stats.threads);$('sWins').textContent=AR(stats.wins);$('sBest').textContent=stats.best?'#'+AR(stats.best):'—'};refreshStats();
-$('play').onclick=()=>{localStorage.setItem('lotus-arena-me',JSON.stringify(my));lobbyHero.g.visible=false;AC??=(()=>{try{return new AudioContext()}catch{return null}})();newMatch()};
+$('play').onclick=()=>{localStorage.setItem('lotus-arena-me',JSON.stringify(my));if(myDesign())localStorage.setItem('lotus-played-design','1');lobbyHero.g.visible=false;AC??=(()=>{try{return new AudioContext()}catch{return null}})();newMatch()};
 $('again').onclick=()=>{newMatch()};
 
 // ───────────────────────── loop

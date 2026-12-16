@@ -6,7 +6,7 @@
     "build": "tsc",
     "start": "node dist/http.js",
     "dev": "tsx src/http.ts",
-    "test": "tsx test/e2e.ts"
+    "test": "tsx test/e2e.ts && tsx test/share.ts"
   },
   "author": "",
   "license": "ISC",
