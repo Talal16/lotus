@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>صوّت على تيشيرت · T-BOX</title>
+<script src="brand.js"></script>
+<meta name="description" content="صاحبك صمّم تيشيرت على تي بوكس وعايز رأيك. صوّت في ثانية، من غير تسجيل.">
+<meta property="og:title" content="أنهي تيشيرت أحلى؟ صوّت من غير تسجيل">
+<meta property="og:description" content="صاحبك صمّم تيشيرت على تي بوكس وعايز رأيك.">
+<meta property="og:type" content="website">
+<!-- set content to the T-BOX API origin to collect votes on our server; empty = demo mode (votes stay on the voter's device) -->
+<meta name="lotus-api" content="">
+<!-- TikTok Pixel ID from Events Manager; empty = no pixel -->
+<meta name="lotus-tiktok-pixel" content="">
+<meta name="theme-color" content="#15130f">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#0f0e0c);--card:light-dark(#fff,#1a1916);--ink:light-dark(#15130f,#f3efe8);--mute:light-dark(#655d51,#aaa196);--line:light-dark(#e4ddd1,#2c2a26);--acc:light-dark(#8c6420,#d6aa55);--onacc:light-dark(#fff,#1a1206);--soft:light-dark(#efe9df,#24221e);--hot:#e0602d}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans Arabic',system-ui,sans-serif}
+h1,h2,b.n{font-family:Alexandria,'IBM Plex Sans Arabic',sans-serif;margin:0}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;position:sticky;top:0;z-index:3;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px)}
+.logo{display:flex;align-items:center;gap:8px;font:800 17px Alexandria;letter-spacing:.28em;color:var(--ink);text-decoration:none}
+.cta-top{margin-inline-start:auto;font-size:13px;font-weight:700;text-decoration:none;color:#1b120a;background:linear-gradient(90deg,#f0b54a,#e0602d);padding:8px 14px;border-radius:999px}
+main{max-width:980px;margin:0 auto;padding:4px 16px 120px;display:flex;flex-direction:column;gap:18px}
+.hero{padding:18px 18px 16px;border-radius:22px;background:linear-gradient(120deg,color-mix(in srgb,#f0b54a 26%,var(--card)),color-mix(in srgb,#e0602d 18%,var(--card)));box-shadow:inset 0 0 0 1px var(--line)}
+.hero .by{font-weight:600;color:var(--mute);font-size:14px}.hero h1{font-size:clamp(22px,5vw,32px);line-height:1.25;margin-top:4px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:13px;color:var(--mute)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--card) 70%,transparent);font-weight:600}
+.demo{font-size:13px;color:light-dark(#4f3400,#f3d9a4);background:light-dark(#fff3d6,#3a2c10);border-radius:12px;padding:8px 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.card{background:var(--card);border-radius:20px;padding:10px;box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;gap:8px;position:relative;transition:box-shadow .2s,transform .2s}
+.card.fav{box-shadow:0 0 0 3px var(--hot),0 10px 30px #e0602d33;transform:translateY(-2px)}
+.shot{position:relative;aspect-ratio:1;border-radius:14px;background:var(--soft);overflow:hidden}
+.shot canvas,.shot img{width:100%;height:100%;display:block;object-fit:contain}
+.flip{position:absolute;bottom:8px;inset-inline-start:8px;display:flex;background:var(--card);border-radius:999px;padding:3px;box-shadow:0 1px 6px #0002}
+.flip button{border:0;background:none;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.flip button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.letter{position:absolute;top:8px;inset-inline-end:8px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:800 14px Alexandria}
+.nm{font-weight:700;font-size:15px}.sub{font-size:12.5px;color:var(--mute)}
+.favb{border:0;border-radius:14px;min-height:46px;font-weight:700;background:var(--soft)}
+.card.fav .favb{background:var(--hot);color:#fff}
+.stars{display:flex;justify-content:center;gap:2px;direction:ltr}
+.stars button{border:0;background:none;font-size:24px;line-height:1;padding:4px;color:color-mix(in srgb,var(--ink) 22%,transparent)}
+.stars button.on{color:#f0a020}
+.sec{background:var(--card);border-radius:20px;padding:16px;box-shadow:0 0 0 1px var(--line)}
+.sec h2{font-size:17px;margin-bottom:10px}
+.reacts{display:flex;flex-wrap:wrap;gap:8px}
+.reacts button{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px}
+.reacts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.send{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:4}
+.send .in{max-width:980px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.btn{border:0;border-radius:14px;min-height:52px;padding:0 20px;font-weight:700;font-size:16px;background:var(--ink);color:var(--bg);text-decoration:none;display:inline-grid;place-items:center}
+.btn.hot{background:linear-gradient(90deg,#f0b54a,#e0602d);color:#1b120a}.btn.ghost{background:var(--soft);color:var(--ink)}.btn:disabled{opacity:.45}
+.btn.wa{background:#1fa855;color:#fff}.btn.fb{background:#1877f2;color:#fff}
+.wide{flex:1}
+.hint{font-size:13px;color:var(--mute)}
+.res{display:flex;flex-direction:column;gap:12px}
+.row{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center}
+.row canvas{width:52px;height:52px;border-radius:10px;background:var(--soft)}
+.row .top{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600}
+.row .top span:last-child{font-family:Alexandria;white-space:nowrap}
+.track{height:12px;border-radius:6px;background:var(--line);margin-top:5px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:0 6px 6px 0;background:var(--acc);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.row.win .track i{background:var(--hot)}
+.row .s{font-size:12.5px;color:var(--mute);margin-top:3px}
+.share{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.big{display:flex;flex-direction:column;gap:10px;text-align:center;align-items:center;padding:22px 16px}
+.big h2{font-size:22px}
+.hp{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:9;display:none}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:20;display:none}
+.empty{text-align:center;padding:40px 16px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <a class="logo" href="index.html">T-BOX</a>
+ <a class="cta-top" href="index.html" id="topCta">صمّم تيشيرتك</a>
+</header>
+<main id="main">
+ <div class="empty" id="loading">بنحمّل التصويت…</div>
+</main>
+<div class="send" id="sendBar" hidden><div class="in"><span class="hint" id="sendHint" style="flex:1"></span><button class="btn hot" id="sendBtn" disabled>ابعت رأيي</button></div></div>
+<div class="toast" id="toast" role="status"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<script type="module">
+import {FITS,COLS,DES,mockup,label,decodePoll,API,uid} from './lotus-art.js';
+import {track} from './lotus-track.js';
+const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('ar-EG'),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const AB='أبجد';const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2200)};
+const REACTS=[['fire','🔥 نار'],['love','😍 تحفة'],['lol','😂 مسخرة'],['hmm','🤔 مش متأكد']];
+// anonymous voter id: random, kept on this device only. No name, phone or login.
+let voter=localStorage.getItem('lotus-voter');if(!voter){voter=crypto.getRandomValues(new Uint32Array(4)).reduce((a,x)=>a+x.toString(16).padStart(8,'0'),'');localStorage.setItem('lotus-voter',voter)}
+const H=new URLSearchParams(location.hash.slice(1)),Q=new URLSearchParams(location.search);
+const owner=H.get('me')==='1'||Q.get('me')==='1';
+let poll=null,results=null,mine=null;const V={fav:-1,stars:{},react:null};
+
+// ---------- data layer: live (our API) or demo (poll packed in the link, votes on this device)
+const local={get(){try{return JSON.parse(localStorage.getItem('lotus-votes')||'{}')}catch{return {}}},set(o){try{localStorage.setItem('lotus-votes',JSON.stringify(o))}catch{}}};
+function rng(seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);return ()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return (h>>>0)/4294967296}}
+function demoResults(){const r=rng(poll.id||'x'),n=poll.designs.length,base=poll.designs.map(()=>({fav:2+Math.floor(r()*14),sum:0,cnt:0}));
+ base.forEach(b=>{b.cnt=b.fav+3+Math.floor(r()*8);b.sum=Math.round(b.cnt*(3.1+r()*1.6))});
+ const reac={fire:4+Math.floor(r()*9),love:3+Math.floor(r()*8),lol:Math.floor(r()*4),hmm:Math.floor(r()*3)};
+ if(mine){if(mine.fav>=0)base[mine.fav].fav++;for(const [i,s] of Object.entries(mine.stars)){base[i].sum+=s;base[i].cnt++}if(mine.react)reac[mine.react]++}
+ return {total:base.reduce((a,b)=>a+b.fav,0),designs:base.map(b=>({fav:b.fav,avg:b.cnt?b.sum/b.cnt:0,n:b.cnt})),reactions:reac}}
+async function load(){
+ if(API){const id=Q.get('id')||H.get('id');if(!id)return false;const r=await fetch(`${API}/api/polls/${encodeURIComponent(id)}`,{headers:{'x-voter':voter}});if(!r.ok)return false;const j=await r.json();
+  poll={id:j.id,q:j.question,by:j.by,closed:j.closed,designs:j.designs};results=j.results;mine=j.myVote;return true}
+ const p=decodePoll(H.get('p')||'');if(!p)return false;poll={id:p.id,q:p.q,by:p.by,designs:p.d};mine=local.get()[p.id]||null;results=demoResults();return true}
+async function send(){
+ const body={fav:V.fav,stars:V.stars,reaction:V.react,website:$('hp')?.value||''};
+ if(API){const r=await fetch(`${API}/api/polls/${encodeURIComponent(poll.id)}/vote`,{method:'POST',headers:{'content-type':'application/json','x-voter':voter},body:JSON.stringify(body)});
+  if(r.status===429){toast('صوّتّوا كتير من نفس الشبكة، جرّب كمان شوية');return false}if(!r.ok){toast('الصوت ماوصلش، جرّب تاني');return false}const j=await r.json();results=j.results;mine=j.myVote;return true}
+ const all=local.get();all[poll.id]={fav:V.fav,stars:V.stars,react:V.react,at:Date.now()};local.set(all);mine=all[poll.id];results=demoResults();return true}
+
+// ---------- drawing
+function shot(d,side,w=400){if(d.thumb&&side==='front'&&d.front===-2){const i=new Image();i.src=d.thumb;i.alt='';return i}
+ const c=mockup(d,{w,h:w,side});if(d[side]===-2){const g=c.getContext('2d');g.font=`700 ${w/16}px 'IBM Plex Sans Arabic'`;g.textAlign='center';g.fillStyle='#fff';g.fillText('🖼️ تصميم مرفوع',w/2,w/2)}return c}
+const many=()=>poll.designs.length>1;
+function render(){
+ document.title=`${poll.q} · T-BOX`;
+ const voted=!!mine;
+ $('main').innerHTML=`
+ <section class="hero"><div class="by">${poll.by?`«${esc(poll.by)}» عايز رأيك`:'صاحبك عايز رأيك'}</div><h1>${esc(poll.q)}</h1>
+  <div class="meta"><span class="pill">🗳️ ${fmt(results.total)} صوت</span><span class="pill">⚡ من غير تسجيل</span><span class="pill">⏱️ ثانيتين</span></div></section>
+ ${API?'':'<div class="demo">نسخة تجريبية: صوتك بيتحفظ على جهازك، والأرقام اللي جنبه تجريبية. في النسخة الحقيقية الأصوات بتتجمّع على سيرفر تي بوكس.</div>'}
+ ${poll.closed?'<div class="demo">التصويت ده اتقفل. دي النتيجة النهائية.</div>':''}
+ ${voted||owner||poll.closed?resultsHTML():voteHTML()}`;
+ if(voted||owner||poll.closed){$('sendBar').hidden=true;paintResults()}else{$('sendBar').hidden=false;wireVote()}}
+function voteHTML(){return `
+ <div class="grid" id="cards">${poll.designs.map((d,i)=>`
+  <article class="card" data-i="${i}"><div class="shot" id="shot${i}"><span class="letter">${AB[i]}</span>
+   <div class="flip"><button data-flip="${i}" data-side="front" aria-pressed="true">أمام</button><button data-flip="${i}" data-side="back" aria-pressed="false">ضهر</button></div></div>
+   <div><div class="nm">${esc(d.name||'تصميم '+AB[i])}</div><div class="sub">${esc(label(d))}</div></div>
+   ${many()?`<button class="favb" data-fav="${i}" aria-pressed="false">❤️ ده الأحلى</button>`:''}
+   <div class="stars" role="group" aria-label="قيّم ${esc(d.name||'')} من ٥">${[1,2,3,4,5].map(s=>`<button data-st="${i}" data-v="${s}" aria-label="${fmt(s)} من ٥">★</button>`).join('')}</div>
+  </article>`).join('')}</div>
+ <section class="sec"><h2>رأيك في كلمة</h2><div class="reacts">${REACTS.map(([k,l])=>`<button data-react="${k}" aria-pressed="false">${l}</button>`).join('')}</div>
+  <label class="hp" aria-hidden="true">سيبها فاضية<input id="hp" tabindex="-1" autocomplete="off"></label></section>`}
+function wireVote(){poll.designs.forEach((d,i)=>$('shot'+i).prepend(shot(d,'front')));
+ $('main').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
+  if(ds.flip!=null){const i=+ds.flip,box=$('shot'+i);box.querySelector('canvas,img').replaceWith(shot(poll.designs[i],ds.side));box.querySelectorAll('[data-flip]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+  if(ds.fav!=null){V.fav=+ds.fav;document.querySelectorAll('.card').forEach(c=>{const on=+c.dataset.i===V.fav;c.classList.toggle('fav',on);c.querySelector('.favb').setAttribute('aria-pressed',on)});if(!V.stars[V.fav])setStars(V.fav,5)}
+  else if(ds.st!=null){setStars(+ds.st,+ds.v)}
+  else if(ds.react){V.react=V.react===ds.react?null:ds.react;document.querySelectorAll('[data-react]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.react===V.react))}
+  else return;paintSend()};
+ paintSend()}
+function setStars(i,v){V.stars[i]=v;document.querySelectorAll(`[data-st="${i}"]`).forEach(x=>{x.classList.toggle('on',+x.dataset.v<=v);x.setAttribute('aria-pressed',+x.dataset.v<=v)})}
+function paintSend(){const ok=many()?V.fav>=0:Object.keys(V.stars).length>0;$('sendBtn').disabled=!ok;
+ $('sendHint').textContent=ok?'تمام، ابعت':many()?'اختار الأحلى ❤️ والنجوم اختياري':'قيّمه بالنجوم'}
+$('sendBtn').onclick=async()=>{$('sendBtn').disabled=true;if(await send()){track('Vote',{content_type:'product_group',content_id:String(poll.id||'poll')});confetti();render();scrollTo({top:0,behavior:'smooth'})}else $('sendBtn').disabled=false};
+
+function resultsHTML(){const share=`<div class="share"><button class="btn wa" id="sWa">واتساب</button><button class="btn fb" id="sFb">فيسبوك</button><button class="btn ghost" id="sNat">شير…</button><button class="btn ghost" id="sCopy">انسخ اللينك</button></div>`;
+ return `${mine?`<section class="sec big"><div style="font-size:40px">🎉</div><h2>صوتك وصل!</h2><div class="hint">شكرًا. شوف الناس قالت إيه.</div></section>`:''}
+ <section class="sec"><h2>${many()?'مين كسبان لحد دلوقتي':'التقييم'}</h2><div class="res" id="res"></div><div class="hint" style="margin-top:10px" id="reacts"></div></section>
+ <section class="sec big" style="background:linear-gradient(120deg,color-mix(in srgb,#f0b54a 26%,var(--card)),color-mix(in srgb,#e0602d 18%,var(--card)))">
+  <h2>صمّم تيشيرتك إنت كمان</h2><div class="hint">اختار القصّة واللون والتصميم، وخد رأي صحابك بنفس الطريقة. ببلاش.</div>
+  <a class="btn hot" href="index.html" style="width:100%;max-width:360px">ابدأ التصميم</a>
+  <a class="btn ghost" id="orderWin" href="index.html" style="width:100%;max-width:360px">عاجبني الكسبان، عايز أطلبه</a></section>
+ <section class="sec"><h2>${owner?'ابعت التصويت لناس أكتر':'ابعته لصحابك'}</h2>${share}</section>
+ ${mine&&!poll.closed?'<button class="btn ghost" id="again" style="align-self:center">غيّر صوتي</button>':''}`}
+function paintResults(){const R=results,mx=Math.max(1,...R.designs.map(d=>many()?d.fav:d.avg)),win=R.designs.reduce((b,d,i)=>d.fav>R.designs[b].fav?i:b,0);
+ $('res').innerHTML=poll.designs.map((d,i)=>{const r=R.designs[i],pct=R.total?Math.round(r.fav/R.total*100):0,val=many()?r.fav:r.avg;
+  return `<div class="row${many()&&i===win&&r.fav?' win':''}"><span id="rt${i}"></span><div><div class="top"><span>${AB[i]} · ${esc(d.name||'')}${mine&&mine.fav===i?' <small>(صوتك)</small>':''}</span><span>${many()?fmt(pct)+'٪':fmt(r.avg.toFixed(1))+' ★'}</span></div>
+   <div class="track" role="img" aria-label="${many()?fmt(r.fav)+' صوت':'متوسط '+fmt(r.avg.toFixed(1))+' من ٥'}"><i style="width:0" data-w="${val/mx*100}"></i></div>
+   <div class="s">${many()?fmt(r.fav)+' صوت · ':''}${r.n?'متوسط '+fmt(r.avg.toFixed(1))+' ★ من '+fmt(r.n)+' تقييم':'لسه مفيش تقييم'}</div></div></div>`}).join('');
+ poll.designs.forEach((d,i)=>{const c=shot(d,'front',104);c.style.cssText='width:52px;height:52px;border-radius:10px';$('rt'+i).replaceWith(c)});
+ requestAnimationFrame(()=>document.querySelectorAll('.track i').forEach(i=>i.style.width=i.dataset.w+'%'));
+ const rs=REACTS.filter(([k])=>R.reactions?.[k]).map(([k,l])=>`${l} ${fmt(R.reactions[k])}`);$('reacts').textContent=rs.length?'الناس قالت: '+rs.join(' · '):'';
+ const w=poll.designs[win];$('orderWin').href=`index.html?fit=${w.fit}&col=${w.col}&front=${w.front<0?-1:w.front}&back=${w.back<0?-1:w.back}&ps=${w.ps??1}#studio`;
+ const url=location.href.replace(/[&#?]me=1/,''),text=`${poll.q}\nصوّت في ثانية من غير تسجيل:`;
+ $('sWa').onclick=()=>open('https://wa.me/?text='+encodeURIComponent(text+'\n'+url),'_blank','noopener');
+ $('sFb').onclick=()=>open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url),'_blank','noopener');
+ $('sNat').onclick=async()=>{if(navigator.share){try{await navigator.share({title:(window.BRAND||{}).name||'T-BOX',text,url})}catch{}}else $('sCopy').click()};
+ $('sCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('اتنسخ اللينك')}catch{toast(url)}};
+ if($('again'))$('again').onclick=()=>{Object.assign(V,{fav:mine.fav,stars:{...mine.stars},react:mine.react});mine=null;render();
+  if(V.fav>=0)document.querySelector(`[data-fav="${V.fav}"]`)?.click();for(const [i,s] of Object.entries(V.stars))setStars(+i,s);paintSend()}}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const cf=$('confetti'),g=cf.getContext('2d');cf.width=innerWidth;cf.height=innerHeight;const C=['#f0b54a','#e0602d','#c6ff00','#9b7bff','#6ec6ee'];
+ const P=Array.from({length:140},()=>({x:innerWidth/2,y:innerHeight*.6,vx:(Math.random()-.5)*16,vy:-Math.random()*18-4,r:Math.random()*6,c:C[Math.random()*5|0]}));let f=0;cf.style.display='block';
+ (function t(){g.clearRect(0,0,cf.width,cf.height);for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=.5;p.r+=.2;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-4,-2,8,4);g.restore()}if(++f<90)requestAnimationFrame(t);else cf.style.display='none'})()}
+
+try{if(await load()){render();track('ViewContent',{content_type:'product_group',content_id:String(poll.id||'poll')})}else $('main').innerHTML=`<div class="empty"><h2>اللينك ده مش شغال</h2><p class="hint">يمكن اتقطع وهو بيتبعت. اطلب من صاحبك يبعته تاني.</p><a class="btn hot" href="index.html">صمّم تيشيرتك</a></div>`}
+catch(e){console.error(e);$('main').innerHTML=`<div class="empty"><h2>معرفناش نوصل للتصويت</h2><p class="hint">جرّب تاني كمان شوية.</p></div>`}
+</script>
+</body>
+</html>
