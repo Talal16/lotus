@@ -1,4 +1,4 @@
-// In-memory mock of the LOTUS backend. Swap for real API calls (same shapes) in production.
+// In-memory mock of the T-BOX backend. Swap for real API calls (same shapes) in production.
 import { randomUUID, randomBytes } from 'node:crypto';
 import { COD_FEE, COUPONS, FITS, GOVERNORATES, PRINT_SIZES, type Color, type Fit, type PrintSize } from './catalog.js';
 

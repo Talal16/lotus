@@ -1,7 +1,8 @@
 // Brand themes for every demo page. Load it in <head> (classic script, before the body) so there is no flash.
-// Pick a brand with ?brand=tbox or ?brand=lotus (remembered on this device), or the switch in the header.
+// T-BOX · تي بوكس is the main brand: the pages are written as T-BOX and this file gives them the T-BOX look.
+// LOTUS (the old name) stays as an alternate theme: ?brand=lotus (remembered on this device) or the switch in the header.
 (function(){
- const MARK_LOTUS='<svg viewBox="0 0 34 26" aria-hidden="true"><path d="M17 2C13 8 13 16 17 24C21 16 21 8 17 2Z" fill="var(--acc,#c9a24a)"/><path d="M17 24C11 20 6 15 3 8C10 9 15 14 17 24Z" fill="var(--acc,#c9a24a)" opacity=".6"/><path d="M17 24C23 20 28 15 31 8C24 9 19 14 17 24Z" fill="var(--acc,#c9a24a)" opacity=".6"/></svg>';
+ const MARK_LOTUS='<svg width="28" height="22" viewBox="0 0 34 26" aria-hidden="true"><path d="M17 2C13 8 13 16 17 24C21 16 21 8 17 2Z" fill="var(--acc,#c9a24a)"/><path d="M17 24C11 20 6 15 3 8C10 9 15 14 17 24Z" fill="var(--acc,#c9a24a)" opacity=".6"/><path d="M17 24C23 20 28 15 31 8C24 9 19 14 17 24Z" fill="var(--acc,#c9a24a)" opacity=".6"/></svg>';
  // T-BOX: a gold box shaped like a folded tee, a tee inside it, a black T in the middle
  const MARK_TBOX=id=>`<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecd389"/><stop offset=".5" stop-color="#c79e42"/><stop offset="1" stop-color="#9b7427"/></linearGradient></defs>
   <path d="M4 3.5h10.2q5.8 5.6 11.6 0H36V37H4z" fill="url(#${id})"/><path d="M14.2 3.5q5.8 5.6 11.6 0q-5.8 3.6-11.6 0z" fill="#141210"/>
@@ -12,12 +13,13 @@
   tbox:{key:'tbox',name:'T-BOX',ar:'تي بوكس',tag:'t.shirt dream box',hashtag:'#صممها_مع_تي_بوكس',spaced:'T - B O X',gold:'#d4af5a',mark:MARK_TBOX}};
  const q=new URLSearchParams(location.search).get('brand');
  if(q&&BRANDS[q])try{localStorage.setItem('lotus-brand',q)}catch(e){}
- let key='lotus';try{key=localStorage.getItem('lotus-brand')||'lotus'}catch(e){}
- const B=BRANDS[key]||BRANDS.lotus;window.BRAND=B;window.BRANDS=BRANDS;
+ let key='tbox';try{key=localStorage.getItem('lotus-brand')||'tbox'}catch(e){}
+ const B=BRANDS[key]||BRANDS.tbox;window.BRAND=B;window.BRANDS=BRANDS;
  const root=document.documentElement;root.dataset.brand=B.key;if(/play\.html$/.test(location.pathname))root.dataset.page='game';
- if(B.key==='lotus')return; // LOTUS is the pages' own look: nothing to change
+ const TB=B.key==='tbox';
 
- // ---------- T-BOX look: cream paper, brushed gold, black
+ // ---------- T-BOX look: cream paper, brushed gold, black (LOTUS uses the pages' own palette)
+ if(TB){
  const css=`
  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600;1,700&family=Aref+Ruqaa:wght@700&display=swap');
  :root[data-brand=tbox]:not([data-page=game]){--bg:light-dark(#f3ece1,#0e0d0b);--card:light-dark(#fffaf2,#171512);--ink:light-dark(#141210,#f3ece1);--mute:light-dark(#6b604f,#b5a891);
@@ -46,21 +48,25 @@
  // favicon
  const fav=document.createElement('link');fav.rel='icon';fav.href='data:image/svg+xml,'+encodeURIComponent(MARK_TBOX('f').replace('aria-hidden="true"','xmlns="http://www.w3.org/2000/svg"'));(document.head||root).appendChild(fav);
  const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content='#141210';
+ }
 
- // ---------- words: LOTUS → T-BOX, لوتس → تي بوكس, everywhere text is shown (also text added later)
- const swap=s=>s.replace(/L O T U S/g,B.spaced).replace(/LOTUS/g,B.name).replace(/#صممها_مع_لوتس/g,B.hashtag).replace(/لوتس/g,B.ar);
+ // ---------- words: the pages say T-BOX / تي بوكس; LOTUS swaps them back (and T-BOX swaps any old LOTUS text, e.g. saved designs)
+ const swap=TB?(t=>t.replace(/L O T U S/g,B.spaced).replace(/LOTUS/g,B.name).replace(/#صممها_مع_لوتس/g,B.hashtag).replace(/لوتس/g,B.ar))
+  :(t=>t.replace(/T - B O X/g,B.spaced).replace(/T-BOX/g,B.name).replace(/#صممها_مع_تي_بوكس/g,B.hashtag).replace(/تي بوكس/g,B.ar));
+ const RX=TB?/LOTUS|لوتس|L O T U S/:/T-BOX|تي بوكس|T - B O X/;
  const skip=n=>{const p=n.parentElement;return !p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)||p.closest('[data-keep-brand],.bword')};
- const fixText=n=>{if(n.nodeType===3){if(!skip(n)&&/LOTUS|لوتس|L O T U S/.test(n.data)){const v=swap(n.data);if(v!==n.data)n.data=v}return}
+ const fixText=n=>{if(n.nodeType===3){if(!skip(n)&&RX.test(n.data)){const v=swap(n.data);if(v!==n.data)n.data=v}return}
   if(n.nodeType!==1)return;const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode())fixText(t);
-  for(const a of ['aria-label','title','placeholder','alt'])n.querySelectorAll?.(`[${a}]`).forEach(e=>{const v=e.getAttribute(a);if(/LOTUS|لوتس/.test(v))e.setAttribute(a,swap(v))})};
+  for(const a of ['aria-label','title','placeholder','alt'])n.querySelectorAll?.(`[${a}]`).forEach(e=>{const v=e.getAttribute(a);if(RX.test(v))e.setAttribute(a,swap(v))})};
  let mk=0;
+ // logos are written as plain "T-BOX …": add the mark + wordmark (T-BOX) or the lotus mark + LOTUS
  function fixLogos(scope){(scope.querySelectorAll?scope:document).querySelectorAll('.logo:not([data-branded])').forEach(l=>{l.dataset.branded='1';
-   [...l.childNodes].forEach(c=>{if(c.nodeName.toLowerCase()==='svg')c.remove();else if(c.nodeType===3&&/LOTUS/.test(c.data)){const rest=c.data.replace(/LOTUS/,'').trim();
-     const w=document.createElement('span');w.className='bword';w.innerHTML=`<b>${B.name}</b><i>${B.ar}</i>`;l.insertBefore(w,c);c.data=rest?' '+rest+' ':''}});
-   const m=document.createElement('span');m.className='bmark';m.innerHTML=B.mark('bm'+(mk++));l.prepend(m)})}
+   [...l.childNodes].forEach(c=>{if(c.nodeName.toLowerCase()==='svg')c.remove();else if(c.nodeType===3&&/T-BOX|LOTUS/.test(c.data)){const rest=c.data.replace(/T-BOX|LOTUS/,'').trim();
+     const w=document.createElement('span');w.className='bword';w.setAttribute('data-keep-brand','');w.innerHTML=TB?`<b>${B.name}</b><i>${B.ar}</i>`:B.name;l.insertBefore(w,c);c.data=rest?' '+rest+' ':''}});
+   const m=document.createElement('span');m.className='bmark';m.innerHTML=B.mark('bm'+(mk++));if(!TB)m.style.cssText='display:inline-flex;width:28px;height:22px;margin-inline-end:6px;vertical-align:middle';l.prepend(m)})}
  function all(){fixLogos(document);fixText(document.body);document.title=swap(document.title)}
  const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')fixText(m.target);else m.addedNodes.forEach(n=>{fixText(n);if(n.nodeType===1)fixLogos(n.parentNode||document)})}
-  if(/LOTUS|لوتس/.test(document.title))document.title=swap(document.title)});
+  if(RX.test(document.title))document.title=swap(document.title)});
  const start=()=>{all();mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true})};
  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start):start();
 })();

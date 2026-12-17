@@ -1,4 +1,4 @@
-// Product catalogue and pricing (EGP). Mirrors the storefront demo; the real values come from the LOTUS backend.
+// Product catalogue and pricing (EGP). Mirrors the storefront demo; the real values come from the T-BOX backend.
 export const FITS = {
   regular: { name: 'عادي', base: 350 },
   oversize: { name: 'أوفر سايز', base: 420 },
@@ -46,5 +46,6 @@ export const GOVERNORATES: Record<string, { name: string; ship: number; days: st
 export const COD_FEE = 15;
 
 export const COUPONS: Record<string, { pct: number; note: string }> = {
-  LOTUS10: { pct: 10, note: 'خصم ١٠٪ لأول طلب' },
+  TBOX10: { pct: 10, note: 'خصم ١٠٪ لأول طلب' },
+  LOTUS10: { pct: 10, note: 'خصم ١٠٪ لأول طلب (الكود القديم من أيام LOTUS)' },
 };

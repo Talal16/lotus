@@ -5,7 +5,7 @@
 <meta name="lotus-tiktok-pixel" content="">
 <meta name="lotus-api" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>LOTUS · ساحة الألوان</title>
+<title>T-BOX · ساحة الألوان</title>
 <script src="brand.js"></script>
 <meta name="theme-color" content="#1d1b18">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -116,7 +116,7 @@ input[type=text]{width:100%;font:inherit;font-weight:700;color:#fff;background:r
 
 <section class="screen" id="lobby">
  <div class="card">
-  <div class="logo"><svg width="22" height="18" viewBox="0 0 34 26" aria-hidden="true"><path d="M17 2C13 8 13 16 17 24C21 16 21 8 17 2Z" fill="#c9a24a"/><path d="M17 24C11 20 6 15 3 8C10 9 15 14 17 24Z" fill="#c9a24a" opacity=".6"/><path d="M17 24C23 20 28 15 31 8C24 9 19 14 17 24Z" fill="#c9a24a" opacity=".6"/></svg>LOTUS</div>
+  <div class="logo">T-BOX</div>
   <h1>ساحة الألوان</h1>
   <p class="story">«الباهت» نزّل غيمته الرمادية على وسط البلد، وهي بتقفل على الساحة شوية بشوية. ١٦ مصمم نازلين بالمظلّة، وكل واحد معاه رشاش بلونه. رُش الباقيين لحد ما لونك يغطّيهم، وخليك جوّه الدايرة. <b>آخر واحد لسه بلونه هو اللي يكسب.</b></p>
   <label class="t">تيشيرتك من الاستوديو</label>
@@ -134,7 +134,7 @@ input[type=text]{width:100%;font:inherit;font-weight:700;color:#fff;background:r
 
 <section class="screen" id="end" hidden>
  <div class="card">
-  <div class="logo">LOTUS · ساحة الألوان</div>
+  <div class="logo">T-BOX · ساحة الألوان</div>
   <div class="tag" id="eTag"></div>
   <div class="big" id="eRank"></div>
   <h1 id="eTitle" style="font-size:26px"></h1>
@@ -354,7 +354,7 @@ function makeCrates(){for(const c of crates){scene.remove(c.m)}crates=[];
 function newMatch(){
  for(const f of fighters)f.remove();fighters=[];projs=[];feedN=0;$('feed').innerHTML='';endShown=false;
  const D=DIFF[diff];
- player=new Fighter({name:my.name||'إنت',g:'f',color:my.color,text:my.text||(window.BRAND||{}).name||'LOTUS',bot:false,design:myDesign()});fighters.push(player);
+ player=new Fighter({name:my.name||'إنت',g:'f',color:my.color,text:my.text||(window.BRAND||{}).name||'T-BOX',bot:false,design:myDesign()});fighters.push(player);
  const p0=freeSpot(1.5,70);player.pos.set(p0.x,48,p0.z);player.vy=-7.5;camYaw=Math.atan2(-p0.x,-p0.z);camPitch=.45;
  const names=[...NAMES].sort(()=>Math.random()-.5),cols=BOTC.filter(c=>c!==my.color).sort(()=>Math.random()-.5);
  for(let i=0;i<D.bots;i++){const [n,g]=names[i];const b=new Fighter({name:n,g,color:cols[i],text:n,bot:true,preset:Math.random()<.45?Math.floor(Math.random()*9):-1});const s=freeSpot(1.5);b.pos.set(s.x,rnd(38,52),s.z);b.vy=rnd(-8,-7);b.ai.err=rnd(...D.err);b.yaw=Math.random()*7;fighters.push(b)}
@@ -528,7 +528,7 @@ function endMatch(win){if(endShown)return;endShown=true;
 const myDesign=()=>my.design?Art.designs.get(my.design):null;
 {const a=Art.designs.active();if(a&&my.designFor!==a.id){my.design=a.id;my.designFor=a.id}if(my.design&&!Art.designs.get(my.design))my.design=''}
 const lobbyHero=new Fighter({name:'',g:'f',color:my.color,text:my.text,bot:false,design:myDesign()});lobbyHero.air=false;lobbyHero.glider.visible=false;lobbyHero.pos.set(0,0,-9);
-function rebuildHero(){lobbyHero.remove();const h=new Fighter({name:'',g:'f',color:my.color,text:my.text||(window.BRAND||{}).name||'LOTUS',bot:false,design:myDesign()});h.air=false;h.glider.visible=false;h.pos.set(0,0,-9);Object.assign(lobbyHero,{g:h.g,pos:h.g.position,shirtM:h.shirtM,legL:h.legL,legR:h.legR,armL:h.armL,armR:h.armR,shadow:h.shadow,base:h.base})}
+function rebuildHero(){lobbyHero.remove();const h=new Fighter({name:'',g:'f',color:my.color,text:my.text||(window.BRAND||{}).name||'T-BOX',bot:false,design:myDesign()});h.air=false;h.glider.visible=false;h.pos.set(0,0,-9);Object.assign(lobbyHero,{g:h.g,pos:h.g.position,shirtM:h.shirtM,legL:h.legL,legR:h.legR,armL:h.armL,armR:h.armR,shadow:h.shadow,base:h.base})}
 function paintDrail(){const a=Art.designs.list(),el=$('drail');
  el.innerHTML=`<button data-dz="" aria-pressed="${!my.design}" aria-label="تيشيرت الساحة">تيشيرت<br>الساحة</button>`+a.map(r=>`<button data-dz="${r.id}" aria-pressed="${my.design===r.id}" aria-label="${r.name}"></button>`).join('')+`<a href="index.html#studio">+ صمّم<br>تيشيرت</a>`;
  el.querySelectorAll('[data-dz]').forEach(b=>{if(b.dataset.dz)b.append(Art.mockup(Art.designs.get(b.dataset.dz),{w:136,h:136}));b.onclick=()=>{my.design=b.dataset.dz;paintDrail();rebuildHero()}});

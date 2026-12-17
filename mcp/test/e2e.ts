@@ -23,7 +23,7 @@ assert.deepEqual(tools, ['cancel_order', 'create_design', 'get_quote', 'list_my_
 const cd = (await c.listTools()).tools.find(t => t.name === 'create_design')!;
 assert.equal((cd._meta as any)['openai/outputTemplate'], 'ui://lotus/preview-v1.html'); assert.equal((cd._meta as any).ui.resourceUri, 'ui://lotus/app-preview-v1.html'); ok('widget metadata on tools');
 const res = await c.readResource({ uri: 'ui://lotus/preview-v1.html' });
-assert.equal(res.contents[0].mimeType, 'text/html+skybridge'); assert.match(String((res.contents[0] as any).text), /LOTUS/); ok('widget resource served');
+assert.equal(res.contents[0].mimeType, 'text/html+skybridge'); assert.match(String((res.contents[0] as any).text), /T-BOX/); ok('widget resource served');
 
 const prod = sc(await c.callTool({ name: 'list_products', arguments: {} })); assert.equal(prod.fits.length, 7); ok('list_products');
 const bad = await c.callTool({ name: 'create_design', arguments: { fit: 'regular', color: 'black', layers: [{ side: 'front', print_size: 'M' }] } }); assert.ok(bad.isError); ok('rejects empty layer');
@@ -31,12 +31,12 @@ const d = sc(await c.callTool({ name: 'create_design', arguments: { fit: 'oversi
 assert.match(d.id, /^D-/); ok('create_design ' + d.id);
 
 const items = [{ design_id: d.id, size: 'L', qty: 2 }];
-const q = sc(await c.callTool({ name: 'get_quote', arguments: { items, governorate: 'alexandria', payment: 'cod', coupon: 'lotus10' } })).quote;
+const q = sc(await c.callTool({ name: 'get_quote', arguments: { items, governorate: 'alexandria', payment: 'cod', coupon: 'tbox10' } })).quote;
 // unit = 420 + 120 + 0 + 40 = 580; ×2 = 1160; −10% = 116; shipping 70; cod 15 → 1129
 assert.equal(q.subtotal, 1160); assert.equal(q.discount, 116); assert.equal(q.total, 1129); ok('get_quote total ' + q.total);
 
 const addr = { name: 'أميرة', phone: '01012345678', governorate: 'alexandria', city: 'سموحة', street: '12 ش فوزي معاذ' };
-const step1 = sc(await c.callTool({ name: 'place_order', arguments: { items, address: addr, payment: 'cod', coupon: 'LOTUS10' } }));
+const step1 = sc(await c.callTool({ name: 'place_order', arguments: { items, address: addr, payment: 'cod', coupon: 'TBOX10' } }));
 assert.ok(step1.needs_confirmation && step1.confirmation_token); assert.equal((sc(await c.callTool({ name: 'list_my_orders', arguments: {} }))).orders.length, 0); ok('place_order step 1 creates nothing');
 const o = sc(await c.callTool({ name: 'place_order', arguments: { items, address: addr, payment: 'cod', confirm: true, confirmation_token: step1.confirmation_token } })).order;
 assert.equal(o.status, 'confirmed'); ok('order ' + o.id);

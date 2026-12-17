@@ -1,4 +1,4 @@
-// LOTUS shared art + design store: used by the studio (index.html), the game (play.html) and the vote page (vote.html).
+// T-BOX (formerly LOTUS) shared art + design store: used by the studio (index.html), the game (play.html) and the vote page (vote.html).
 export const FITS=[
  {k:'regular',n:'عادي',t:'تيشيرت عادي',d:'مريح ومظبوط على الجسم',p:0,cy:1.24,by:1.22,w:.30},
  {k:'oversize',n:'أوفر سايز',t:'تيشيرت أوفر سايز',d:'واسع ونازل من الكتف',p:60,cy:1.2,by:1.18,w:.34},
@@ -12,7 +12,7 @@ export const COLS=[['أسود','#141414'],['أبيض','#f4f3ef'],['كحلي','#1
 export const DES=[
  {t:'مش فاضي',sub:'NOT AVAILABLE',k:'stack',c:'#f2f2f2',c2:'#c6ff00'},
  {t:'القاهرة',sub:'CAIRO · EST 969',k:'badge',c:'#e8b04a',c2:'#e8b04a'},
- {t:'لوتس',sub:'ELEGANCE & SIMPLICITY',k:'lotus',c:'#c9a24a',c2:'#c9a24a'},
+ {t:'تي بوكس',sub:'T.SHIRT DREAM BOX',k:'brand',c:'#d4af5a',c2:'#d4af5a'},
  {t:'كله هيعدي',sub:'THIS TOO SHALL PASS',k:'stack',c:'#f2f2f2',c2:'#ff6b5b'},
  {t:'ابن النيل',sub:'SON OF THE NILE',k:'sunset',c:'#f2f2f2',c2:'#f5a524'},
  {t:'صباح الفل',sub:'GOOD MORNING CAIRO',k:'stack',c:'#ff7aa2',c2:'#f2f2f2'},
@@ -21,7 +21,7 @@ export const DES=[
  {t:'فرعون',sub:'PHARAOH MODE',k:'sunset',c:'#e8c14a',c2:'#d23a3a'},
  {t:'الساحة',sub:'COLOR ARENA',k:'badge',c:'#ff5fa2',c2:'#5fe0ff',lvl:2},
  {t:'أسطورة',sub:'LEGEND MODE',k:'sunset',c:'#f2f2f2',c2:'#9b7bff',lvl:3},
- {t:'نمبر وان',sub:'#1 LOTUS DESIGNER',k:'stack',c:'#c6ff00',c2:'#f2f2f2',lvl:4}];
+ {t:'نمبر وان',sub:'#1 T-BOX DESIGNER',k:'stack',c:'#c6ff00',c2:'#f2f2f2',lvl:4}];
 export const PRESETS=DES.length;
 export const SIL={regular:'M12 6l6-3q6 4 12 0l6 3 8 6-4 7-5-3v20H11V16l-5 3-4-7z',oversize:'M10 6l7-3q7 4 14 0l7 3 9 9-4 7-6-3v21H11V19l-6 3-4-7z',slim:'M13 6l6-3q5 4 10 0l6 3 7 6-4 6-4-3v20H14V15l-4 3-4-6z',crop:'M12 6l6-3q6 4 12 0l6 3 8 6-4 7-5-3v11H11V16l-5 3-4-7z',longsleeve:'M12 6l6-3q6 4 12 0l6 3 5 9 3 17h-5l-4-15v20H12V20L8 35H3l3-17z',polo:'M12 6l7-3 5 5 5-5 7 3 8 6-4 7-5-3v20H11V16l-5 3-4-7zM24 8v8',hoodie:'M12 8l6-2q0-6 6-6t6 6l6 2 5 9 3 17h-5l-4-15v20H12V20L8 35H3l3-17zM17 26h14l2 7H15z'};
 
@@ -35,9 +35,18 @@ export function drawDesign(cv,d,scale=1){
  const F='Alexandria, "IBM Plex Sans Arabic", sans-serif',w=W*.9*scale;g.save();g.translate(W/2,H/2);g.textAlign='center';g.textBaseline='middle';g.fillStyle=d.c;g.strokeStyle=d.c;
  const fit=(t,mw,px,wt)=>{g.direction=/[؀-ۿ]/.test(t)?'rtl':'ltr';do{g.font=`${wt} ${px}px ${F}`;px-=4}while(g.measureText(t).width>mw&&px>10);return px+4};
  const sp=(t,y,mw,px,col)=>{g.fillStyle=col;const s=/[؀-ۿ]/.test(t)?t:t.split('').join(' ');fit(s,mw,px,700);g.fillText(s,0,y)};
- if(d.k==='lotus'){const s=w/520;g.save();g.scale(s,s);g.translate(0,-30);const pet=(rx,ry,a)=>{g.save();g.rotate(a);g.beginPath();g.moveTo(0,40);g.bezierCurveTo(-rx,-10,-rx*.6,-ry,0,-ry-20);g.bezierCurveTo(rx*.6,-ry,rx,-10,0,40);g.fill();g.restore()};
+ let k=d.k;if(k==='brand')k=(globalThis.BRAND&&globalThis.BRAND.key==='lotus')?'lotus':'tbox';
+ if(k==='tbox'){const s=w/520;g.save();g.scale(s,s);g.translate(0,-40);
+  // the T-BOX mark (same paths as brand.js, 40x40) drawn 240px wide, then the wordmark
+  g.save();g.translate(-120,-200);g.scale(6,6);const gr=g.createLinearGradient(0,0,40,40);gr.addColorStop(0,'#ecd389');gr.addColorStop(.5,'#c79e42');gr.addColorStop(1,'#9b7427');
+  g.fillStyle=gr;g.fill(new Path2D('M4 3.5h10.2q5.8 5.6 11.6 0H36V37H4z'));g.fillStyle='#141210';g.fill(new Path2D('M14.2 3.5q5.8 5.6 11.6 0q-5.8 3.6-11.6 0z'));
+  g.strokeStyle='#7d5c1b';g.lineWidth=1;g.lineJoin='round';g.stroke(new Path2D('M10.6 15.2l5.6-2.8q3.8 2.6 7.6 0l5.6 2.8 3.4 4.3-3.1 2.3-2.6-1.7V31H14.9V20.1l-2.6 1.7-3.1-2.3z'));
+  g.fill(new Path2D('M15.6 16.6h8.8v4.6h-2.6v8.3h-3.6v-8.3h-2.6z'));g.restore();
+  g.fillStyle=d.c;g.direction='ltr';g.font=`italic 700 96px "Playfair Display", Georgia, serif`;g.fillText('T-BOX',0,110);
+  g.font=`600 26px ${F}`;g.fillText(d.sub.split('').join(' '),0,175);g.restore()}
+ else if(k==='lotus'){const s=w/520;g.save();g.scale(s,s);g.translate(0,-30);const pet=(rx,ry,a)=>{g.save();g.rotate(a);g.beginPath();g.moveTo(0,40);g.bezierCurveTo(-rx,-10,-rx*.6,-ry,0,-ry-20);g.bezierCurveTo(rx*.6,-ry,rx,-10,0,40);g.fill();g.restore()};
   g.globalAlpha=.55;pet(70,150,-.9);pet(70,150,.9);g.globalAlpha=.8;pet(75,170,-.45);pet(75,170,.45);g.globalAlpha=1;pet(80,190,0);
-  g.font=`700 84px ${F}`;g.fillText('L O T U S',0,150);g.font=`600 30px ${F}`;g.fillText(d.sub,0,205);g.restore()}
+  g.font=`700 84px ${F}`;g.fillText('L O T U S',0,150);g.font=`600 30px ${F}`;g.fillText(d.k==='brand'?'ELEGANCE & SIMPLICITY':d.sub,0,205);g.restore()}
  else if(d.k==='stack'){const px=fit(d.t,w,w*.32,900);g.fillText(d.t,0,-w*.07);g.fillStyle=d.c2;g.fillRect(-w*.3,w*.1,w*.6,Math.max(2,w*.012));sp(d.sub,w*.19,w*.8,Math.max(12,px*.22),d.c2)}
  else if(d.k==='badge'){const R=w*.42;g.lineWidth=w*.022;g.beginPath();g.arc(0,0,R,0,7);g.stroke();g.lineWidth=w*.008;g.beginPath();g.arc(0,0,R*.86,0,7);g.stroke();
   fit(d.t,R*1.4,R*.5,900);g.fillText(d.t,0,-R*.08);sp(d.sub,R*.45,R*1.2,R*.12,d.c2);g.beginPath();g.arc(-R*.55,-R*.5,R*.035,0,7);g.arc(R*.55,-R*.5,R*.035,0,7);g.fill()}

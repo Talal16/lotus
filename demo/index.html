@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<!-- tracking config: TikTok Pixel ID + LOTUS API origin (empty = off; add ?track=debug to see events) -->
+<!-- tracking config: TikTok Pixel ID + T-BOX API origin (empty = off; add ?track=debug to see events) -->
 <meta name="lotus-tiktok-pixel" content="">
 <meta name="lotus-api" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LOTUS — صمّم تيشيرتك</title>
+<title>T-BOX · تي بوكس — صمّم تيشيرتك</title>
 <script src="brand.js"></script>
 <meta name="claude:search" content="ديمو تفاعلي لتطبيق تصميم تيشيرتات: تيشيرت ثلاثي الأبعاد واقعي بأسلوب المانيكان الشفاف بيلف، تختار القصّة واللون والتصميم على الأمام والضهر وتشوفه مطبوع على القماش. فيه سلة ودفع بطرق مصرية وتتبّع للطلب وشاشة جرّبه على صورتك. شبه متجر ملابس مخصصة على الموبايل.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -133,7 +133,7 @@ dialog.sheet::backdrop{background:#0008;backdrop-filter:blur(3px)}
 </head>
 <body>
 <header>
- <div class="logo"><svg width="28" height="22" viewBox="0 0 34 26" aria-hidden="true"><path d="M17 2C13 8 13 16 17 24C21 16 21 8 17 2Z" fill="var(--acc)"/><path d="M17 24C11 20 6 15 3 8C10 9 15 14 17 24Z" fill="var(--acc)" opacity=".6"/><path d="M17 24C23 20 28 15 31 8C24 9 19 14 17 24Z" fill="var(--acc)" opacity=".6"/></svg>LOTUS</div>
+ <div class="logo">T-BOX</div>
  <nav class="cats" id="cats" aria-label="الأقسام"></nav>
  <span style="flex:1"></span>
  <a class="team play" href="play.html">🎮 العب</a><a class="team" href="print.html">المطبعة</a><a class="team" href="admin.html">المدير</a>
@@ -158,14 +158,14 @@ dialog.sheet::backdrop{background:#0008;backdrop-filter:blur(3px)}
     <div class="xp"><div class="xpt"><span id="lvlT">مبتدئ</span><span id="xpT"></span></div><div class="bar" role="presentation"><i id="xpB" style="width:0"></i></div></div>
     <div class="score" id="score" role="img" aria-label="نتيجة الستايل"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" stroke-opacity=".14" stroke-width="3.2"/><circle id="scoreArc" cx="18" cy="18" r="15.9" fill="none" stroke="#e0602d" stroke-width="3.2" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg><div><b id="scoreN">٠</b><small id="scoreQ"></small></div></div></div>
    <details class="quests" open><summary>مهمّات المصمم <span id="qDone"></span></summary><div id="quests"></div></details>
-   <div class="title"><div><div class="mute" style="color:var(--acc);font-weight:600">LOTUS By You · <span id="catL"></span></div><h1 id="pname">تيشيرت</h1></div><div class="price"><span id="price"></span> <small>ج.م</small></div></div>
+   <div class="title"><div><div class="mute" style="color:var(--acc);font-weight:600">T-BOX By You · <span id="catL"></span></div><h1 id="pname">تيشيرت</h1></div><div class="price"><span id="price"></span> <small>ج.م</small></div></div>
    <div class="sec"><h2>القصّة <span id="fitD"></span></h2><div class="fits" id="fits"></div></div>
    <div class="sec"><h2>اللون <span id="colN"></span></h2><div class="sw" id="cols"></div></div>
    <div class="sec"><h2>التصميم <div class="seg" id="sides"></div></h2><div class="rail" id="designs"></div></div>
    <div class="sec"><h2>تصاميمي <span id="myN"></span></h2><div class="rail" id="mine"></div>
     <div class="row" style="gap:8px"><button class="btn ghost wide" id="saveD">💾 احفظ التصميم</button><button class="btn acc wide" id="shareD">📣 شير وخد رأي الناس</button></div><div id="polls"></div></div>
    <div class="sec tt"><h2>🎬 فيديو تيك توك <span>٩:١٦ · ١٠ ثواني</span></h2>
-    <p class="mute" style="margin:0 0 10px">التيشيرت بيلف ٣٦٠° وفي الآخر كارت لوتس. نزّله أو شيره على تيك توك على طول.</p>
+    <p class="mute" style="margin:0 0 10px">التيشيرت بيلف ٣٦٠° وفي الآخر كارت تي بوكس. نزّله أو شيره على تيك توك على طول.</p>
     <div class="row" style="gap:10px;align-items:center"><button class="btn wide tt-b" id="vidBtn">اعمل الفيديو</button><label class="mute" style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" id="vidMusic" checked> مع مزيكا</label></div></div>
    <div class="sec"><h2>حجم الطباعة</h2><div class="row" id="psz"></div></div>
    <div class="sec"><h2>المقاس <span>دليل المقاسات</span></h2><div class="row sizes" id="sizes"></div></div>
@@ -251,7 +251,7 @@ dialog.sheet::backdrop{background:#0008;backdrop-filter:blur(3px)}
   <input id="shLink" readonly style="width:100%;direction:ltr;font-size:13px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink)">
   <div class="shbtns" style="margin-top:10px"><button class="btn wa" id="shWa">واتساب</button><button class="btn fb" id="shFb">فيسبوك</button><button class="btn ghost" id="shNative">شير…</button><button class="btn ghost" id="shCopy">انسخ اللينك</button></div>
   <a class="btn" id="shOpen" target="_blank" rel="noopener" style="display:grid;place-items:center;text-decoration:none;margin-top:8px">افتح صفحة التصويت</a>
-  <p class="mute" id="shDemo" style="margin:10px 0 0">نسخة تجريبية: التصميم بيتبعت جوّه اللينك، والأصوات بتتحفظ على جهاز اللي بيصوّت. أول ما نشغّل سيرفر لوتس الأصوات هتتجمّع عندنا.</p>
+  <p class="mute" id="shDemo" style="margin:10px 0 0">نسخة تجريبية: التصميم بيتبعت جوّه اللينك، والأصوات بتتحفظ على جهاز اللي بيصوّت. أول ما نشغّل سيرفر تي بوكس الأصوات هتتجمّع عندنا.</p>
  </div>
 </div></dialog>
 
@@ -486,7 +486,7 @@ $('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareUrl);
 
 
 // ---------- 🎬 TikTok video: 9:16, the 3D shirt spinning + end card + an original beat. Made in the browser, no AI, no server.
-const VW=720,VH=1280,VDUR=9.5,BR=window.BRAND||{name:'LOTUS',ar:'لوتس',spaced:'L O T U S',hashtag:'#صممها_مع_لوتس',gold:'#d6aa55'};
+const VW=720,VH=1280,VDUR=9.5,BR=window.BRAND||{key:'tbox',name:'T-BOX',ar:'تي بوكس',spaced:'T - B O X',hashtag:'#صممها_مع_تي_بوكس',gold:'#d4af5a'};
 const REC={on:false};
 function vidMime(){for(const m of ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.42E01E,opus','video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return ''}
 function beat(ac,dest,dur){const t0=ac.currentTime+.05,spb=60/112,o=ac.createGain();o.gain.value=.55;o.connect(dest);
@@ -601,7 +601,7 @@ $('toTry').onclick=()=>location.hash='tryon';$('goTry').onclick=()=>location.has
 const READY=['tryon/1.jpg','tryon/2.jpg','tryon/3.jpg'];
 Promise.all(READY.map(u=>fetch(u,{method:'HEAD'}).then(r=>r.ok?u:null).catch(()=>null))).then(ok=>{const have=ok.filter(Boolean);
  $('ready').innerHTML=have.map(u=>`<img src="${u}" alt="نتيجة تجربة جاهزة" style="flex:none;scroll-snap-align:start;width:180px;aspect-ratio:3/4;object-fit:cover;border-radius:14px">`).join('');
- $('readyNote').textContent=have.length?'صور اتعملت بالذكاء الاصطناعي على تصاميم لوتس.':'هنا هتظهر صور التجربة الجاهزة أول ما نضيفها للديمو.'});
+ $('readyNote').textContent=have.length?'صور اتعملت بالذكاء الاصطناعي على تصاميم تي بوكس.':'هنا هتظهر صور التجربة الجاهزة أول ما نضيفها للديمو.'});
 
 // ---------- routing
 function route(){const h=location.hash.slice(1)||'studio',v=['studio','cart','checkout','track','tryon'].includes(h)?h:'studio';

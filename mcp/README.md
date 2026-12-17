@@ -1,6 +1,6 @@
 # lotus-mcp
 
-MCP server that lets people design, order, track and get notified about LOTUS T-shirts from ChatGPT and Claude.
+MCP server that lets people design, order, track and get notified about T-BOX T-shirts from ChatGPT and Claude.
 Design and rationale: [../docs/MCP.md](../docs/MCP.md).
 
 ```

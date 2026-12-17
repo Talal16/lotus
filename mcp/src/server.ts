@@ -34,15 +34,15 @@ const address = z.object({
   governorate: z.enum(Object.keys(GOVERNORATES) as [string, ...string[]]), city: z.string().min(2), street: z.string().min(4), notes: z.string().optional(),
 });
 const items = z.array(z.object({ design_id: z.string(), size: z.enum(SIZES), qty: z.number().int().min(1).max(50) })).min(1);
-const payment = z.enum(['cod', 'card_link', 'wallet_link', 'instapay']).describe('cod = الدفع عند الاستلام (+15 ج.م). The others return a payment link hosted by LOTUS; the assistant never handles card data.');
+const payment = z.enum(['cod', 'card_link', 'wallet_link', 'instapay']).describe('cod = الدفع عند الاستلام (+15 ج.م). The others return a payment link hosted by T-BOX; the assistant never handles card data.');
 
 export function buildServer(store: Store, user: string, channel: string) {
-  const server = new McpServer({ name: 'lotus', version: '1.0.0', title: 'LOTUS — تيشيرتات بتصميمك' }, {
-    instructions: 'LOTUS prints custom T-shirts in Egypt. Flow: list_products → create_design (show the preview) → get_quote → place_order without confirm, show the summary and ask the user to confirm → place_order with confirm=true and the confirmation_token → subscribe_notifications. Never invent prices; always use get_quote. Reply in the user\'s language (Egyptian Arabic is common).',
+  const server = new McpServer({ name: 'lotus', version: '1.0.0', title: 'T-BOX · تي بوكس — تيشيرتات بتصميمك' }, {
+    instructions: 'T-BOX (تي بوكس) prints custom T-shirts in Egypt. Flow: list_products → create_design (show the preview) → get_quote → place_order without confirm, show the summary and ask the user to confirm → place_order with confirm=true and the confirmation_token → subscribe_notifications. Never invent prices; always use get_quote. Reply in the user\'s language (Egyptian Arabic is common).',
   });
 
   for (const [name, uri, mimeType] of [['preview-skybridge', WIDGET_URI, 'text/html+skybridge'], ['preview-app', APP_URI, 'text/html;profile=mcp-app']] as const) {
-    server.registerResource(name, uri, { title: 'LOTUS preview', mimeType }, async () => ({
+    server.registerResource(name, uri, { title: 'T-BOX preview', mimeType }, async () => ({
       contents: [{ uri, mimeType, text: WIDGET_HTML, _meta: { 'openai/widgetDescription': 'Shows the T-shirt preview, the price breakdown or the order status.', 'openai/widgetPrefersBorder': true, ui: { prefersBorder: true } } }],
     }));
   }
@@ -61,7 +61,7 @@ export function buildServer(store: Store, user: string, channel: string) {
   });
 
   server.registerTool('create_design', {
-    title: 'Create a design', description: 'Saves a T-shirt design (fit, fabric colour, up to one text/image layer per side) and shows a preview. Returns design_id for quotes and orders. The user can open edit_url to fine-tune it in the LOTUS 3D studio.',
+    title: 'Create a design', description: 'Saves a T-shirt design (fit, fabric colour, up to one text/image layer per side) and shows a preview. Returns design_id for quotes and orders. The user can open edit_url to fine-tune it in the T-BOX 3D studio.',
     inputSchema: { fit: z.enum(FIT_IDS), color: z.enum(COLOR_IDS), layers: z.array(layer).min(1).max(2) },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     _meta: UI_META('بنجهّز التصميم…', 'التصميم جاهز'),
@@ -85,7 +85,7 @@ export function buildServer(store: Store, user: string, channel: string) {
   });
 
   server.registerTool('place_order', {
-    title: 'Place an order', description: 'Two steps. 1) Call without confirm: returns the final summary and a confirmation_token, nothing is charged or created. Show it and ask the user to confirm explicitly. 2) Call again with confirm=true and the token to create the order. For non-COD payments the result has a LOTUS payment_url for the user to open.',
+    title: 'Place an order', description: 'Two steps. 1) Call without confirm: returns the final summary and a confirmation_token, nothing is charged or created. Show it and ask the user to confirm explicitly. 2) Call again with confirm=true and the token to create the order. For non-COD payments the result has a T-BOX payment_url for the user to open.',
     inputSchema: { items, address, payment, coupon: z.string().optional(), confirm: z.boolean().default(false), confirmation_token: z.string().optional() },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     _meta: UI_META('بنسجّل الطلب…', 'الطلب اتسجّل'),
@@ -126,7 +126,7 @@ export function buildServer(store: Store, user: string, channel: string) {
   });
 
   server.registerTool('subscribe_notifications', {
-    title: 'Order notifications', description: 'Sends order updates through LOTUS (WhatsApp, SMS, e-mail or web push). Chat apps cannot receive server pushes, so this is how the user hears about status changes. Use order_id "*" for all orders.',
+    title: 'Order notifications', description: 'Sends order updates through T-BOX (WhatsApp, SMS, e-mail or web push). Chat apps cannot receive server pushes, so this is how the user hears about status changes. Use order_id "*" for all orders.',
     inputSchema: { order_id: z.string().default('*'), channels: z.array(z.enum(['whatsapp', 'sms', 'email', 'push'])).min(1), phone: z.string().regex(/^01[0125]\d{8}$/).optional(), email: z.string().email().optional() },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   }, async ({ order_id, channels, phone, email }) => {

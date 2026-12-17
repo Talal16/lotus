@@ -15,7 +15,7 @@ export const WIDGET_HTML = /* html */ `<!doctype html>
 .tot{font-weight:800;font-size:18px}.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc);font-weight:700;font-size:12px}
 .steps{display:flex;gap:4px;margin-top:8px}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--acc)}
 .logo{font-weight:800;letter-spacing:.3em;font-size:12px;color:var(--acc)}
-</style></head><body><div class="w" id="app"><div class="logo">LOTUS</div></div>
+</style></head><body><div class="w" id="app"><div class="logo">T-BOX · تي بوكس</div></div>
 <script>
 (()=>{
 const SHIRT={regular:'M40 20 L62 12 Q75 22 88 12 L110 20 L135 45 L118 62 L108 54 L108 150 L42 150 L42 54 L32 62 L15 45Z',

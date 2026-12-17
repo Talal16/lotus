@@ -1,4 +1,4 @@
-// Notifications go out through LOTUS's own channels, never through the chat app:
+// Notifications go out through T-BOX's own channels, never through the chat app:
 // ChatGPT and Claude cannot be woken up by a server, so status changes are pushed to
 // WhatsApp (Business API), SMS, e-mail or web push, and the user can ask the assistant
 // with track_order any time.
@@ -17,7 +17,7 @@ export function wireNotifications(store: Store, send: (m: Outbox) => Promise<voi
       const to = ch === 'email' ? s.email : ch === 'push' ? o.user : s.phone ?? o.address.phone;
       if (!to) continue;
       const track = o.courier ? ` · تتبّع: ${o.courier.tracking_url}` : '';
-      const m: Outbox = { channel: ch, to, order: o.id, at: new Date().toISOString(), text: `LOTUS: طلبك ${o.id} ${STATUS_AR[o.status]}${track}` };
+      const m: Outbox = { channel: ch, to, order: o.id, at: new Date().toISOString(), text: `T-BOX: طلبك ${o.id} ${STATUS_AR[o.status]}${track}` };
       outbox.push(m); void send(m);
     }
   });

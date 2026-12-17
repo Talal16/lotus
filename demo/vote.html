@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>صوّت على تيشيرت · LOTUS</title>
+<title>صوّت على تيشيرت · T-BOX</title>
 <script src="brand.js"></script>
-<meta name="description" content="صاحبك صمّم تيشيرت على لوتس وعايز رأيك. صوّت في ثانية، من غير تسجيل.">
+<meta name="description" content="صاحبك صمّم تيشيرت على تي بوكس وعايز رأيك. صوّت في ثانية، من غير تسجيل.">
 <meta property="og:title" content="أنهي تيشيرت أحلى؟ صوّت من غير تسجيل">
-<meta property="og:description" content="صاحبك صمّم تيشيرت على لوتس وعايز رأيك.">
+<meta property="og:description" content="صاحبك صمّم تيشيرت على تي بوكس وعايز رأيك.">
 <meta property="og:type" content="website">
-<!-- set content to the LOTUS API origin to collect votes on our server; empty = demo mode (votes stay on the voter's device) -->
+<!-- set content to the T-BOX API origin to collect votes on our server; empty = demo mode (votes stay on the voter's device) -->
 <meta name="lotus-api" content="">
 <!-- TikTok Pixel ID from Events Manager; empty = no pixel -->
 <meta name="lotus-tiktok-pixel" content="">
@@ -80,7 +80,7 @@ main{max-width:980px;margin:0 auto;padding:4px 16px 120px;display:flex;flex-dire
 </head>
 <body>
 <header>
- <a class="logo" href="index.html"><svg width="26" height="20" viewBox="0 0 34 26" aria-hidden="true"><path d="M17 2C13 8 13 16 17 24C21 16 21 8 17 2Z" fill="var(--acc)"/><path d="M17 24C11 20 6 15 3 8C10 9 15 14 17 24Z" fill="var(--acc)" opacity=".6"/><path d="M17 24C23 20 28 15 31 8C24 9 19 14 17 24Z" fill="var(--acc)" opacity=".6"/></svg>LOTUS</a>
+ <a class="logo" href="index.html">T-BOX</a>
  <a class="cta-top" href="index.html" id="topCta">صمّم تيشيرتك</a>
 </header>
 <main id="main">
@@ -124,12 +124,12 @@ function shot(d,side,w=400){if(d.thumb&&side==='front'&&d.front===-2){const i=ne
  const c=mockup(d,{w,h:w,side});if(d[side]===-2){const g=c.getContext('2d');g.font=`700 ${w/16}px 'IBM Plex Sans Arabic'`;g.textAlign='center';g.fillStyle='#fff';g.fillText('🖼️ تصميم مرفوع',w/2,w/2)}return c}
 const many=()=>poll.designs.length>1;
 function render(){
- document.title=`${poll.q} · LOTUS`;
+ document.title=`${poll.q} · T-BOX`;
  const voted=!!mine;
  $('main').innerHTML=`
  <section class="hero"><div class="by">${poll.by?`«${esc(poll.by)}» عايز رأيك`:'صاحبك عايز رأيك'}</div><h1>${esc(poll.q)}</h1>
   <div class="meta"><span class="pill">🗳️ ${fmt(results.total)} صوت</span><span class="pill">⚡ من غير تسجيل</span><span class="pill">⏱️ ثانيتين</span></div></section>
- ${API?'':'<div class="demo">نسخة تجريبية: صوتك بيتحفظ على جهازك، والأرقام اللي جنبه تجريبية. في النسخة الحقيقية الأصوات بتتجمّع على سيرفر لوتس.</div>'}
+ ${API?'':'<div class="demo">نسخة تجريبية: صوتك بيتحفظ على جهازك، والأرقام اللي جنبه تجريبية. في النسخة الحقيقية الأصوات بتتجمّع على سيرفر تي بوكس.</div>'}
  ${poll.closed?'<div class="demo">التصويت ده اتقفل. دي النتيجة النهائية.</div>':''}
  ${voted||owner||poll.closed?resultsHTML():voteHTML()}`;
  if(voted||owner||poll.closed){$('sendBar').hidden=true;paintResults()}else{$('sendBar').hidden=false;wireVote()}}
@@ -177,7 +177,7 @@ function paintResults(){const R=results,mx=Math.max(1,...R.designs.map(d=>many()
  const url=location.href.replace(/[&#?]me=1/,''),text=`${poll.q}\nصوّت في ثانية من غير تسجيل:`;
  $('sWa').onclick=()=>open('https://wa.me/?text='+encodeURIComponent(text+'\n'+url),'_blank','noopener');
  $('sFb').onclick=()=>open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url),'_blank','noopener');
- $('sNat').onclick=async()=>{if(navigator.share){try{await navigator.share({title:(window.BRAND||{}).name||'LOTUS',text,url})}catch{}}else $('sCopy').click()};
+ $('sNat').onclick=async()=>{if(navigator.share){try{await navigator.share({title:(window.BRAND||{}).name||'T-BOX',text,url})}catch{}}else $('sCopy').click()};
  $('sCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('اتنسخ اللينك')}catch{toast(url)}};
  if($('again'))$('again').onclick=()=>{Object.assign(V,{fav:mine.fav,stars:{...mine.stars},react:mine.react});mine=null;render();
   if(V.fav>=0)document.querySelector(`[data-fav="${V.fav}"]`)?.click();for(const [i,s] of Object.entries(V.stars))setStars(+i,s);paintSend()}}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LOTUS — بوابة المطبعة</title>
+<title>T-BOX — بوابة المطبعة</title>
 <script src="brand.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -101,7 +101,7 @@ dt{color:var(--mute);font-weight:600}dd{margin:0;font-weight:600}
 </head>
 <body>
 <header>
-  <div class="logo">LOTUS <small>بوابة المطبعة</small></div>
+  <div class="logo">T-BOX <small>بوابة المطبعة</small></div>
   <nav aria-label="أقسام البوابة">
     <a href="#queue" data-r="queue">طابور الشغل <span class="n" id="nQueue"></span></a>
     <a href="#pickup" data-r="pickup">التسليم للمندوب <span class="n" id="nReady"></span></a>
@@ -197,7 +197,7 @@ function renderJob(id){const j=JOBS.find(x=>x.id===id);const v=$('v-job');v.repl
  $('ph').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{j.photo=r.result.length<4e5?r.result:'';save();const p=document.querySelector('.photo');p.replaceChildren();const im=document.createElement('img');im.src=r.result;im.alt='صورة القطعة';p.append(im)};r.readAsDataURL(f)};
  if(j.photo){const p=document.querySelector('.photo');const im=document.createElement('img');im.src=j.photo;im.alt='صورة القطعة';p.replaceChildren(im)}
  dl($('ship'),[['شركة الشحن',j.courier],['المحافظة',j.gov],['رقم البوليصة',j.awb||'بيطلع لما الطلب يبقى جاهز'],['تحصيل',`${AR(Math.round([499,559,649,899,589,519][KEYS.indexOf(j.fit)]*j.qty+60))} ج.م عند الاستلام`]]);
- if(j.awb){const l=$('lbl');l.innerHTML='<div class="label"><b>LOTUS → <span></span></b><div class="bc"></div><div></div></div><div class="acts" style="margin-top:8px"><button class="btn ghost" onclick="print()">طباعة البوليصة</button></div>';l.querySelector('b span').textContent=j.courier+' · '+j.gov;l.querySelector('.label > div:last-child').textContent=j.awb+' · '+j.id+' · '+j.size+' × '+j.qty}
+ if(j.awb){const l=$('lbl');l.innerHTML='<div class="label"><b>T-BOX → <span></span></b><div class="bc"></div><div></div></div><div class="acts" style="margin-top:8px"><button class="btn ghost" onclick="print()">طباعة البوليصة</button></div>';l.querySelector('b span').textContent=j.courier+' · '+j.gov;l.querySelector('.label > div:last-child').textContent=j.awb+' · '+j.id+' · '+j.size+' × '+j.qty}
  const lum=h=>{const n=parseInt(h.slice(1),16),f=v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4;return .2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255)};const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
  const cr=ratio(DES[j.des].c,COLS[j.col][1]);const pre=$('pre');[[true,'الدقة ٣٠٠ DPI بالمقاس المطلوب'],[true,'الخلفية شفافة'],[cr>=1.8,cr>=1.8?'التباين بين التصميم والقماش كويس':'تحذير: لون التصميم قريب من لون القماش (تباين '+AR(cr.toFixed(1))+'). كلّم الدعم قبل الطباعة'],[true,'الخطوط متحوّلة لصورة (مفيش فونت ناقص)']].forEach(([ok,t])=>{const d=document.createElement('div');d.className='pf';const i=document.createElement('i');i.style.background=ok?'var(--good)':'var(--warn)';i.textContent=ok?'✓':'!';d.append(i,document.createTextNode(t));pre.append(d)});
  function acts(){const a=$('jacts');a.replaceChildren();const B=(t,cls,fn,dis)=>{const b=document.createElement('button');b.className='btn '+cls;b.textContent=t;b.onclick=fn;b.disabled=!!dis;a.append(b)};
@@ -216,7 +216,7 @@ function renderPickup(){const pk=$('pk');pk.replaceChildren();const ready=JOBS.f
   const p=document.createElement('button');p.className='btn ghost';p.textContent='طباعة كل البوالص';p.onclick=()=>print();card.querySelector('.acts').append(b,p);pk.append(card)})}
 function renderPerf(){const v=$('v-perf');const done=JOBS.filter(j=>['ready','handed'].includes(j.stage)).length;
  v.innerHTML=`<div class="stages"><div class="stage"><div class="k">اتطبع النهارده</div><div class="v">${AR(done)}</div></div><div class="stage"><div class="k">في المعاد (٣٠ يوم)</div><div class="v">${AR(96)}٪</div></div><div class="stage"><div class="k">رفض الجودة</div><div class="v">${AR(1.8)}٪</div></div><div class="stage"><div class="k">متوسط وقت الطباعة</div><div class="v">${AR(19)} س</div></div><div class="stage"><div class="k">المستحقات الشهر ده</div><div class="v">${AR(48250)} ج.م</div></div></div>
- <div class="card"><h2>شروط الشراكة</h2><dl><dt>المعاد المتفق عليه</dt><dd>٢٤ ساعة من استلام الطلب لحد ما يبقى جاهز للشحن</dd><dt>سعر القطعة</dt><dd>حسب حجم الطباعة: ٤٥ / ٦٥ / ٨٥ / ١٢٠ ج.م</dd><dt>التحويل</dt><dd>أسبوعي على حساب المطبعة، كل خميس</dd><dt>إعادة الطباعة</dt><dd>على حساب المطبعة لو العيب من الطباعة، وعلى LOTUS لو العيب من الملف</dd></dl></div>`}
+ <div class="card"><h2>شروط الشراكة</h2><dl><dt>المعاد المتفق عليه</dt><dd>٢٤ ساعة من استلام الطلب لحد ما يبقى جاهز للشحن</dd><dt>سعر القطعة</dt><dd>حسب حجم الطباعة: ٤٥ / ٦٥ / ٨٥ / ١٢٠ ج.م</dd><dt>التحويل</dt><dd>أسبوعي على حساب المطبعة، كل خميس</dd><dt>إعادة الطباعة</dt><dd>على حساب المطبعة لو العيب من الطباعة، وعلى T-BOX لو العيب من الملف</dd></dl></div>`}
 function route(){const h=location.hash.slice(1)||'queue';const [r,id]=h.split('/');const k=['queue','job','pickup','perf'].includes(r)?r:'queue';
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+k));document.querySelectorAll('nav a[data-r]').forEach(a=>{if(a.dataset.r===k||(k==='job'&&a.dataset.r==='queue'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(k==='job')renderJob(id);else if(k==='pickup')renderPickup();else if(k==='perf')renderPerf();else render();scrollTo(0,0)}

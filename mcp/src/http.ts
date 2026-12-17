@@ -14,7 +14,7 @@ import { tiktokRouter, wireTikTok, tiktokOutbox } from './tiktok.js';
 const PORT = Number(process.env.PORT ?? 8787);
 const BASE = new URL(process.env.PUBLIC_BASE_URL ?? `http://localhost:${PORT}`);
 const MCP_URL = new URL('/mcp', BASE);
-const ISSUER = process.env.AUTH_ISSUER;                 // LOTUS account server (OAuth 2.1 + PKCE + dynamic client registration)
+const ISSUER = process.env.AUTH_ISSUER;                 // T-BOX account server (OAuth 2.1 + PKCE + dynamic client registration)
 const INTROSPECT = process.env.AUTH_INTROSPECTION_URL;  // RFC 7662 endpoint on that server
 const DEV_TOKENS = Object.fromEntries((process.env.LOTUS_DEV_TOKENS ?? '').split(',').filter(Boolean).map(p => p.split(':') as [string, string]));
 
@@ -44,7 +44,7 @@ app.use(express.json({ limit: '1mb' }));
 
 if (ISSUER) app.use(mcpAuthMetadataRouter({
   oauthMetadata: { issuer: ISSUER, authorization_endpoint: `${ISSUER}/oauth/authorize`, token_endpoint: `${ISSUER}/oauth/token`, registration_endpoint: `${ISSUER}/oauth/register`, response_types_supported: ['code'], code_challenge_methods_supported: ['S256'] },
-  resourceServerUrl: MCP_URL, scopesSupported: ['orders'], resourceName: 'LOTUS',
+  resourceServerUrl: MCP_URL, scopesSupported: ['orders'], resourceName: 'T-BOX',
 }));
 
 const auth = requireBearerAuth({ verifier, requiredScopes: ['orders'], resourceMetadataUrl: ISSUER ? getOAuthProtectedResourceMetadataUrl(MCP_URL) : undefined });
@@ -78,5 +78,5 @@ app.get('/internal/tiktok-outbox', (req, res) => {
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()!)) {
-  app.listen(PORT, () => console.log(`LOTUS MCP on ${MCP_URL.href}${ISSUER ? '' : '  (dev auth: LOTUS_DEV_TOKENS)'}`));
+  app.listen(PORT, () => console.log(`T-BOX MCP on ${MCP_URL.href}${ISSUER ? '' : '  (dev auth: LOTUS_DEV_TOKENS)'}`));
 }
