@@ -19,7 +19,7 @@ export default async function account(el, { query }) {
       e.preventDefault(); err();
       try {
         const r = await post('/auth/otp', { phone: e.target.phone.value }); phone = r.phone;
-        el.querySelector('#f2').hidden = false; el.querySelector('#sent').textContent = `بعتنا كود من ٦ أرقام على ${r.phone}` + (r.dev_code ? ` (وضع التطوير: ${r.dev_code})` : '');
+        el.querySelector('#f2').hidden = false; el.querySelector('#sent').textContent = `بعتنا كود من ٦ أرقام على ${r.phone}` + (r.dev_code ? ` (نسخة تجريبية — الكود: ${r.dev_code})` : '');
         el.querySelector('#f2').code.focus();
       } catch (er) { err(er.message); }
     };

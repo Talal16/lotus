@@ -91,7 +91,11 @@ export function publicRoutes(db: Db) {
     if (!phone) throw parseErr();
     const code = issueOtp(db, phone);
     await notify.otp(phone, code);
-    return { sent: true, phone, ...(process.env.NODE_ENV !== 'production' ? { dev_code: code } : {}) };
+    // Demo mode (TBOX_DEMO=1, e.g. a public test deploy with no SMS yet): show the code on screen to customers only.
+    // Admin/printer codes never leave the server log, so the public can't sign in as staff.
+    const staff = normalizePhone(process.env.TBOX_ADMIN_PHONE || '') === phone || db.get("SELECT id FROM users WHERE phone=? AND role!='customer'", phone);
+    const show = process.env.NODE_ENV !== 'production' || (process.env.TBOX_DEMO === '1' && !staff);
+    return { sent: true, phone, ...(show ? { dev_code: code } : {}) };
   }));
   r.post('/auth/verify', otpLimit, h((req, res) => {
     const b = parse(z.object({ phone: z.string().max(20), code: z.string().max(8), name: z.string().trim().max(60).optional() }), req.body);

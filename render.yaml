@@ -1,0 +1,24 @@
+# Render Blueprint — free plan only (no paid resources).
+# Free web services sleep after ~15 min idle and have no persistent disk:
+# the SQLite DB is re-created and re-seeded on every restart/deploy. Fine for a test site.
+services:
+  - type: web
+    name: tbox
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: cd platform && npm ci --include=dev
+    startCommand: cd platform && npm start
+    healthCheckPath: /api/catalog
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TBOX_DEMO
+        value: "1"
+      - key: TBOX_SECRET
+        generateValue: true
+      - key: TBOX_ADMIN_PHONE
+        sync: false
