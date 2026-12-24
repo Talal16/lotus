@@ -7,7 +7,7 @@ const SECRET = process.env.TBOX_SECRET || 'dev-secret-change-me';
 if (process.env.NODE_ENV === 'production' && SECRET === 'dev-secret-change-me') throw new Error('Set TBOX_SECRET in production');
 export const COOKIE = 'tbox_session';
 const DAY = 86_400_000;
-const sha = (s: string) => createHash('sha256').update(SECRET + ':' + s).digest('hex');
+export const sha = (s: string) => createHash('sha256').update(SECRET + ':' + s).digest('hex');
 
 export type User = { id: number; phone: string | null; email: string | null; name: string | null; role: 'customer' | 'admin' | 'printer'; partner_id: number | null };
 declare global { namespace Express { interface Request { user?: User | null } } }
@@ -16,6 +16,17 @@ declare global { namespace Express { interface Request { user?: User | null } } 
 export function normalizePhone(raw: string): string | null {
   const d = String(raw).replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)).replace(/[^\d+]/g, '').replace(/^(\+20|0020)/, '0').replace(/^20(?=1)/, '0');
   return /^01[0125]\d{8}$/.test(d) ? d : null;
+}
+
+export const isOwnerPhone = (phone: string) => !!process.env.TBOX_ADMIN_PHONE && normalizePhone(process.env.TBOX_ADMIN_PHONE) === phone;
+
+/** May the login code be shown on the page? There is no SMS provider yet, so development and the demo show it.
+ *  A staff code would hand over the admin console: it is only shown in development, to a browser on the same machine. */
+export function showCode(db: Db, req: Request, phone: string) {
+  const dev = process.env.NODE_ENV !== 'production';
+  const staff = isOwnerPhone(phone) || !!db.get("SELECT id FROM users WHERE phone=? AND role<>'customer'", phone);
+  if (!staff) return dev || process.env.TBOX_DEMO === '1';
+  return dev && !req.headers['x-forwarded-for'] && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '');
 }
 
 export function issueOtp(db: Db, phone: string) {
@@ -34,13 +45,10 @@ export function verifyOtp(db: Db, phone: string, code: string): User {
   const ok = timingSafeEqual(Buffer.from(row.code_hash), Buffer.from(sha(phone + String(code).trim())));
   if (!ok) { db.run('UPDATE otp_codes SET attempts=attempts+1 WHERE rowid=?', row.rowid); throw new HttpError(400, 'الكود غلط', 'otp_wrong'); }
   db.run('DELETE FROM otp_codes WHERE phone=?', phone);
-  let u = db.get<User>('SELECT * FROM users WHERE phone=?', phone);
-  if (!u) {
-    const role = process.env.TBOX_ADMIN_PHONE && normalizePhone(process.env.TBOX_ADMIN_PHONE) === phone ? 'admin' : 'customer';
-    db.run('INSERT INTO users (phone,role) VALUES (?,?)', phone, role);
-    u = db.get<User>('SELECT * FROM users WHERE phone=?', phone)!;
-  }
-  return u;
+  // the owner's phone is admin even if it signed in as a customer before the variable was set
+  if (isOwnerPhone(phone)) db.run("INSERT INTO users (phone,role) VALUES (?,'admin') ON CONFLICT(phone) DO UPDATE SET role='admin'", phone);
+  else db.run('INSERT INTO users (phone) VALUES (?) ON CONFLICT(phone) DO NOTHING', phone);
+  return db.get<User>('SELECT * FROM users WHERE phone=?', phone)!;
 }
 
 export function startSession(db: Db, res: Response, userId: number) {
@@ -57,7 +65,8 @@ export function endSession(db: Db, req: Request, res: Response) {
 
 export function readCookie(req: Request, name: string) {
   const m = (req.headers.cookie || '').split(';').map((s) => s.trim()).find((s) => s.startsWith(name + '='));
-  return m ? decodeURIComponent(m.slice(name.length + 1)) : null;
+  if (!m) return null;
+  try { return decodeURIComponent(m.slice(name.length + 1)); } catch { return null; }   // a broken cookie is no cookie, not a 500
 }
 
 export const loadUser = (db: Db) => (req: Request, _res: Response, next: NextFunction) => {

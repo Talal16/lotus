@@ -1,31 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { randomBytes } from 'node:crypto';
 import type { Db } from '../db.ts';
 import { h, parse, bad, notFound, json } from '../lib/http.ts';
 import { requireRole, normalizePhone } from '../lib/auth.ts';
 import { cleanSvg } from '../lib/svg.ts';
-import { orderView } from './orders.ts';
-import { notify } from '../lib/notify.ts';
-
-export const FLOW: Record<string, string[]> = {
-  pending_payment: ['new', 'cancelled'], new: ['printing', 'cancelled'], printing: ['ready', 'cancelled'], ready: ['shipped', 'cancelled'],
-  shipped: ['delivered', 'cancelled'], delivered: [], cancelled: [],
-};
-
-/** Move an order to a new status if the flow allows it; records the event and tells the customer. */
-export function setStatus(db: Db, id: number, to: string, by: number, note?: string, force = false) {
-  const o = db.get('SELECT * FROM orders WHERE id=?', id);
-  if (!o) throw notFound('الطلب مش موجود');
-  if (o.status === to) return o;
-  if (!force && !FLOW[o.status]?.includes(to)) throw bad(`مينفعش الطلب يتنقل من «${o.status}» لـ «${to}»`);
-  db.tx(() => {
-    db.run('UPDATE orders SET status=? WHERE id=?', to, id);
-    if (to === 'delivered' && o.payment_method === 'cod') db.run("UPDATE orders SET payment_status='paid' WHERE id=?", id);
-    db.run('INSERT INTO order_events (order_id,status,note,by_user) VALUES (?,?,?,?)', id, to, note ?? null, by);
-  });
-  notify.order(o.phone, o.code, to, to === 'shipped' && o.tracking_no ? `رقم الشحنة ${o.tracking_no}` : '');
-  return db.get('SELECT * FROM orders WHERE id=?', id)!;
-}
+import { orderView, setStatus, STATUSES } from '../lib/orders.ts';
+import { allSettings, mergeSetting, saveSetting, settingSchema } from '../lib/settings.ts';
+import { CODE_RE, TOKENS, checkTemplate, previewCode } from '../lib/codes.ts';
 
 export function adminRoutes(db: Db) {
   const r = Router();
@@ -40,7 +22,7 @@ export function adminRoutes(db: Db) {
       days: db.all(`SELECT date(created_at) day, COUNT(*) n, SUM(total) revenue FROM orders WHERE ${sold} AND created_at >= date('now','-13 days') GROUP BY day ORDER BY day`),
       top_designs: db.all('SELECT id, title_ar, sales FROM designs ORDER BY sales DESC LIMIT 8'),
       users: db.get('SELECT COUNT(*) n FROM users')!.n, designs: db.get('SELECT COUNT(*) n FROM designs WHERE active=1')!.n,
-      pending_uploads: db.get("SELECT COUNT(*) n FROM uploads WHERE status='pending'")!.n,
+      pending_uploads: db.get("SELECT COUNT(*) n FROM uploads WHERE status='pending' AND shared=0")!.n,
     };
   }));
 
@@ -57,21 +39,33 @@ export function adminRoutes(db: Db) {
   r.get('/orders/:id', h((req) => { const o = db.get('SELECT * FROM orders WHERE id=?', Number(String(req.params.id))); if (!o) throw notFound(); return orderView(db, o, true); }));
   r.patch('/orders/:id', h((req) => {
     const u = requireRole(req, 'admin');
-    const b = parse(z.object({ status: z.string().optional(), partner_id: z.number().int().nullable().optional(), tracking_no: z.string().max(40).optional(), note: z.string().max(200).optional(), force: z.boolean().optional() }), req.body);
+    const b = parse(z.object({ status: z.enum(STATUSES).optional(), partner_id: z.number().int().nullable().optional(), tracking_no: z.string().max(40).optional(), note: z.string().max(200).optional(), force: z.boolean().optional() }), req.body);
     const id = Number(String(req.params.id));
-    if (b.partner_id !== undefined) db.run('UPDATE orders SET partner_id=? WHERE id=?', b.partner_id, id);
-    if (b.tracking_no !== undefined) db.run('UPDATE orders SET tracking_no=? WHERE id=?', b.tracking_no, id);
-    if (b.status) setStatus(db, id, b.status, u.id, b.note, b.force);
+    if (!db.get('SELECT id FROM orders WHERE id=?', id)) throw notFound('الطلب مش موجود');
+    if (b.partner_id && !db.get('SELECT id FROM print_partners WHERE id=?', b.partner_id)) throw bad('المطبعة مش موجودة');
+    db.tx(() => {
+      if (b.partner_id !== undefined) db.run('UPDATE orders SET partner_id=? WHERE id=?', b.partner_id, id);
+      if (b.tracking_no !== undefined) db.run('UPDATE orders SET tracking_no=? WHERE id=?', b.tracking_no, id);
+      if (b.status) setStatus(db, id, b.status, u.id, b.note, b.force);
+    });
     return orderView(db, db.get('SELECT * FROM orders WHERE id=?', id)!, true);
   }));
 
   // ---- categories
   const Cat = z.object({ slug: z.string().regex(/^[a-z0-9-]{2,40}$/), name_ar: z.string().trim().min(1).max(40), name_en: z.string().trim().min(1).max(40), parent_id: z.number().int().nullable().optional(), icon: z.string().max(20).optional(), color: z.string().max(9).optional(), sort: z.number().int().optional(), active: z.boolean().optional() });
   r.get('/categories', h(() => db.all('SELECT c.*, (SELECT COUNT(*) FROM designs d WHERE d.category_id=c.id) designs FROM categories c ORDER BY COALESCE(parent_id, id), parent_id IS NOT NULL, sort')));
-  r.post('/categories', h((req) => { const c = parse(Cat, req.body); if (db.get('SELECT id FROM categories WHERE slug=?', c.slug)) throw bad('الـ slug مستخدم'); return { id: Number(db.run('INSERT INTO categories (slug,name_ar,name_en,parent_id,icon,color,sort,active) VALUES (?,?,?,?,?,?,?,?)', c.slug, c.name_ar, c.name_en, c.parent_id ?? null, c.icon ?? null, c.color ?? null, c.sort ?? 99, c.active === false ? 0 : 1).lastInsertRowid) }; }));
+  // two levels only: the library shows a category and its children
+  const checkParent = (parent: number | null | undefined, id?: number) => {
+    if (parent == null) return;
+    const p = db.get('SELECT id, parent_id FROM categories WHERE id=?', parent);
+    if (!p || p.parent_id || parent === id || (id && db.get('SELECT 1 FROM categories WHERE parent_id=?', id))) throw bad('التصنيف الرئيسي ده مينفعش');
+  };
+  r.post('/categories', h((req) => { const c = parse(Cat, req.body); checkParent(c.parent_id); if (db.get('SELECT id FROM categories WHERE slug=?', c.slug)) throw bad('الـ slug مستخدم'); return { id: Number(db.run('INSERT INTO categories (slug,name_ar,name_en,parent_id,icon,color,sort,active) VALUES (?,?,?,?,?,?,?,?)', c.slug, c.name_ar, c.name_en, c.parent_id ?? null, c.icon ?? null, c.color ?? null, c.sort ?? 99, c.active === false ? 0 : 1).lastInsertRowid) }; }));
   r.patch('/categories/:id', h((req) => {
     const c = parse(Cat.partial(), req.body), id = Number(String(req.params.id));
-    for (const [k, v] of Object.entries(c)) db.run(`UPDATE categories SET ${k}=? WHERE id=?`, typeof v === 'boolean' ? Number(v) : (v as any), id);   // keys come from the schema, not the client
+    if (!db.get('SELECT id FROM categories WHERE id=?', id)) throw notFound();
+    checkParent(c.parent_id, id);
+    db.tx(() => { for (const [k, v] of Object.entries(c)) db.run(`UPDATE categories SET ${k}=? WHERE id=?`, typeof v === 'boolean' ? Number(v) : (v as any), id); });   // keys come from the schema, not the client
     return { ok: true };
   }));
   r.delete('/categories/:id', h((req) => {
@@ -94,7 +88,7 @@ export function adminRoutes(db: Db) {
   r.post('/designs', h((req) => {
     const d = parse(Des, req.body); const s = cleanSvg(d.svg);
     if (!db.get('SELECT id FROM categories WHERE id=?', d.category_id)) throw bad('التصنيف مش موجود');
-    const slug = 'd-' + Date.now().toString(36);
+    const slug = 'd-' + Date.now().toString(36) + randomBytes(3).toString('hex');
     const id = db.run('INSERT INTO designs (slug,category_id,title_ar,title_en,svg,aspect,palette,tags,rarity,price_add,best_on,featured,active) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
       slug, d.category_id, d.title_ar, d.title_en, s.svg, s.aspect, JSON.stringify(s.palette), `${d.tags} ${d.title_ar} ${d.title_en}`.toLowerCase(), d.rarity, d.price_add, d.best_on, Number(d.featured), Number(d.active)).lastInsertRowid;
     return { id: Number(id) };
@@ -113,42 +107,85 @@ export function adminRoutes(db: Db) {
   r.delete('/designs/:id', h((req) => { db.run('UPDATE designs SET active=0 WHERE id=?', Number(String(req.params.id))); return { ok: true }; }));
 
   // ---- catalog prices & settings
-  const tables = { fits: 'base_price', fabrics: 'price_add', colors: null, governorates: 'ship_fee' } as const;
+  const tables = { fits: 'base_price', fabrics: 'price_add', colors: null, governorates: 'ship_fee', sizes: null } as const;
   r.get('/catalog', h(() => ({
     fits: db.all('SELECT * FROM fits ORDER BY sort'), fabrics: db.all('SELECT * FROM fabrics ORDER BY sort'), colors: db.all('SELECT * FROM colors ORDER BY sort'),
-    governorates: db.all('SELECT * FROM governorates ORDER BY sort'), settings: Object.fromEntries(db.all('SELECT * FROM settings').map((s) => [s.key, json(s.value)])),
-    partners: db.all('SELECT * FROM print_partners'), coupons: db.all('SELECT * FROM coupons ORDER BY code'),
+    sizes: db.all('SELECT * FROM sizes ORDER BY sort'), governorates: db.all('SELECT * FROM governorates ORDER BY sort'),
+    settings: { ...Object.fromEntries(db.all('SELECT * FROM settings').map((s) => [s.key, json(s.value)])), ...allSettings(db) },
+    partners: db.all('SELECT * FROM print_partners'), coupons: db.all('SELECT * FROM coupons WHERE owner_id IS NULL ORDER BY code'),
   })));
+  // empty = no code: the item's id is used instead
+  const Code = z.string().trim().refine((s) => !s || CODE_RE.test(s), 'الكود حروف إنجليزي وأرقام و - _ . بس، لحد ١٢ حرف').transform((s) => s || null).nullable();
   r.patch('/catalog/:table/:id', h((req) => {
     const t = req.params.table as keyof typeof tables;
-    if (!(t in tables)) throw bad('جدول غلط');
-    const b = parse(z.object({ price: z.number().int().min(0).max(100_000).optional(), active: z.boolean().optional(), hex: z.string().regex(/^#[0-9a-f]{6}$/i).optional() }), req.body);
-    if (b.price !== undefined && tables[t]) db.run(`UPDATE ${t} SET ${tables[t]}=? WHERE id=?`, b.price, String(req.params.id));
-    if (b.active !== undefined) db.run(`UPDATE ${t} SET active=? WHERE id=?`, Number(b.active), String(req.params.id));
-    if (b.hex && t === 'colors') db.run('UPDATE colors SET hex=? WHERE id=?', b.hex, String(req.params.id));
-    return { ok: true };
-  }));
-  const SETTINGS = { print_prices: z.object({ S: z.number().int().min(0), M: z.number().int().min(0), L: z.number().int().min(0) }), extra_side: z.number().int().min(0), upload_fee: z.number().int().min(0), cod_fee: z.number().int().min(0), free_ship_over: z.number().int().min(0) };
-  r.patch('/settings', h((req) => {
-    for (const [k, v] of Object.entries(req.body || {})) {
-      const s = (SETTINGS as any)[k]; if (!s) throw bad('إعداد غير معروف: ' + k);
-      db.run('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', k, JSON.stringify(parse(s, v)));
+    if (!Object.hasOwn(tables, t)) throw bad('جدول غلط');
+    const id = String(req.params.id), row = db.get(`SELECT * FROM ${t} WHERE id=?`, id);
+    if (!row) throw notFound();
+    const b = parse(z.object({ price: z.number().int().min(0).max(100_000).optional(), active: z.boolean().optional(), hex: z.string().regex(/^#[0-9a-f]{6}$/i).optional(), code: Code.optional(), code_model: Code.optional(), code_cut: Code.optional() }), req.body);
+    const set: Record<string, any> = {};
+    if (b.price !== undefined && tables[t]) set[tables[t]] = b.price;
+    if (b.active !== undefined && t !== 'sizes') set.active = Number(b.active);
+    if (b.hex && t === 'colors') set.hex = b.hex;
+    // two rows with one code would print the wrong shirt. Fits are told apart by model + cut together
+    if (t === 'fits' && (b.code_model !== undefined || b.code_cut !== undefined)) {
+      const m = b.code_model === undefined ? row.code_model : b.code_model, c = b.code_cut === undefined ? row.code_cut : b.code_cut;
+      if (m && db.get('SELECT 1 FROM fits WHERE id<>? AND code_model=? COLLATE NOCASE AND code_cut IS ? COLLATE NOCASE', id, m, c)) throw bad('كود الموديل والقصّة دول مستخدمين مع بعض لموديل تاني', 'code_taken');
+      set.code_model = m; set.code_cut = c;
     }
+    if ((t === 'fabrics' || t === 'colors' || t === 'sizes') && b.code !== undefined) {
+      if (b.code && db.get(`SELECT 1 FROM ${t} WHERE id<>? AND code=? COLLATE NOCASE`, id, b.code)) throw bad('الكود ده مستخدم', 'code_taken');
+      set.code = b.code;
+    }
+    const keys = Object.keys(set);
+    if (keys.length) db.run(`UPDATE ${t} SET ${keys.map((k) => `${k}=?`).join(', ')} WHERE id=?`, ...Object.values(set), id);
     return { ok: true };
   }));
-  r.post('/coupons', h((req) => { const c = parse(z.object({ code: z.string().regex(/^[A-Za-z0-9]{3,20}$/), pct: z.number().int().min(1).max(90), note: z.string().max(80).optional(), max_uses: z.number().int().positive().nullable().optional(), expires_at: z.string().max(20).nullable().optional() }), req.body); db.run('INSERT OR REPLACE INTO coupons (code,pct,note,max_uses,expires_at,active) VALUES (?,?,?,?,?,1)', c.code.toUpperCase(), c.pct, c.note ?? null, c.max_uses ?? null, c.expires_at ?? null); return { ok: true }; }));
-  r.patch('/coupons/:code', h((req) => { const b = parse(z.object({ active: z.boolean() }), req.body); db.run('UPDATE coupons SET active=? WHERE code=?', Number(b.active), String(req.params.code)); return { ok: true }; }));
+  r.patch('/settings', h((req) => {
+    db.tx(() => {                                               // all of them or none
+      for (const [k, v] of Object.entries(req.body || {})) {
+        const s = settingSchema(k); if (!s) throw bad('إعداد غير معروف: ' + k);
+        saveSetting(db, k, parse(s, mergeSetting(db, k, v)));
+      }
+    });
+    return { ok: true, settings: allSettings(db) };
+  }));
+  r.get('/order-code/preview', h((req) => {
+    const t = req.query.template;
+    return { code: previewCode(db, t === undefined ? undefined : checkTemplate(String(t).trim())), tokens: TOKENS };
+  }));
+
+  const Coupon = z.object({ code: z.string().regex(/^[A-Za-z0-9]{3,20}$/), pct: z.number().int().min(1).max(90), note: z.string().max(80).nullish(), max_uses: z.number().int().positive().nullish(), expires_at: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?Z?)?$/)]).nullish() });
+  r.post('/coupons', h((req) => {
+    const c = parse(Coupon, req.body), code = c.code.toUpperCase();
+    if (c.expires_at && Number.isNaN(Date.parse(c.expires_at))) throw bad('تاريخ الانتهاء غلط');
+    if (db.get('SELECT 1 FROM coupons WHERE code=? AND owner_id IS NOT NULL', code)) throw bad('الكود ده بتاع كوبون كسبه لاعب');
+    // editing a coupon keeps the count of what was already used
+    db.run(`INSERT INTO coupons (code,pct,note,max_uses,expires_at,active,created_at) VALUES (?,?,?,?,?,1,datetime('now'))
+      ON CONFLICT(code) DO UPDATE SET pct=excluded.pct, note=excluded.note, max_uses=excluded.max_uses, expires_at=excluded.expires_at, active=1`, code, c.pct, c.note || null, c.max_uses ?? null, c.expires_at || null);
+    return { ok: true };
+  }));
+  // coupons won in the game are one per win: their own page, with totals
+  r.get('/coupons/game', h((req) => {
+    const q = parse(z.object({ page: z.coerce.number().int().min(1).default(1) }), req.query);
+    return {
+      ...db.get<{ total: number; used: number }>('SELECT COUNT(*) total, COALESCE(SUM(used),0) used FROM coupons WHERE owner_id IS NOT NULL')!,
+      items: db.all('SELECT c.code, c.pct, c.used, c.active, c.expires_at, c.created_at, u.phone, u.name FROM coupons c JOIN users u ON u.id=c.owner_id WHERE c.owner_id IS NOT NULL ORDER BY c.rowid DESC LIMIT 50 OFFSET ?', (q.page - 1) * 50),
+    };
+  }));
+  r.patch('/coupons/:code', h((req) => { const b = parse(z.object({ active: z.boolean() }), req.body); db.run('UPDATE coupons SET active=? WHERE code=?', Number(b.active), String(req.params.code).toUpperCase()); return { ok: true }; }));
   r.post('/partners', h((req) => { const p = parse(z.object({ name: z.string().min(2).max(60), city: z.string().max(40).optional(), phone: z.string().max(20).optional(), tech: z.string().max(20).optional() }), req.body); return { id: Number(db.run('INSERT INTO print_partners (name,city,phone,tech) VALUES (?,?,?,?)', p.name, p.city ?? null, p.phone ?? null, p.tech ?? null).lastInsertRowid) }; }));
 
   // ---- uploads moderation
-  r.get('/uploads', h((req) => db.all('SELECT * FROM uploads WHERE status=? ORDER BY id DESC LIMIT 100', String(req.query.status || 'pending')).map((u) => ({ ...u, url: '/u/' + u.file }))));
-  r.patch('/uploads/:id', h((req) => { const b = parse(z.object({ status: z.enum(['approved', 'rejected', 'pending']) }), req.body); db.run('UPDATE uploads SET status=? WHERE id=?', b.status, Number(String(req.params.id))); return { ok: true }; }));
+  r.get('/uploads', h((req) => db.all('SELECT * FROM uploads WHERE status=? AND shared=0 ORDER BY id DESC LIMIT 100', String(req.query.status || 'pending')).map((u) => ({ ...u, url: '/u/' + u.file }))));
+  r.patch('/uploads/:id', h((req) => { const b = parse(z.object({ status: z.enum(['approved', 'rejected', 'pending']) }), req.body); /* the copies behind share links are the same file */ db.run('UPDATE uploads SET status=? WHERE file=(SELECT file FROM uploads WHERE id=?)', b.status, Number(String(req.params.id))); return { ok: true }; }));
 
   // ---- users & roles
   r.get('/users', h((req) => db.all("SELECT id, phone, name, role, partner_id, created_at FROM users WHERE (? = '' OR phone LIKE ? OR name LIKE ?) ORDER BY id DESC LIMIT 100", String(req.query.q || ''), `%${req.query.q || ''}%`, `%${req.query.q || ''}%`)));
   r.post('/users', h((req) => {
     const b = parse(z.object({ phone: z.string(), role: z.enum(['customer', 'admin', 'printer']), partner_id: z.number().int().nullable().optional(), name: z.string().max(60).optional() }), req.body);
     const phone = normalizePhone(b.phone); if (!phone) throw bad('رقم غلط');
+    if (phone === req.user!.phone && b.role !== 'admin') throw bad('مينفعش تشيل صلاحية الأدمن من نفسك');
+    if (b.partner_id && !db.get('SELECT id FROM print_partners WHERE id=?', b.partner_id)) throw bad('المطبعة مش موجودة');
     db.run('INSERT INTO users (phone,role,partner_id,name) VALUES (?,?,?,?) ON CONFLICT(phone) DO UPDATE SET role=excluded.role, partner_id=excluded.partner_id', phone, b.role, b.partner_id ?? null, b.name ?? null);
     return { ok: true };
   }));

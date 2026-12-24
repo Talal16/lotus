@@ -3,8 +3,8 @@ import { z } from 'zod';
 import type { Db } from '../db.ts';
 import { h, parse, notFound } from '../lib/http.ts';
 import { requireRole } from '../lib/auth.ts';
-import { orderView } from './orders.ts';
-import { setStatus } from './admin.ts';
+import { allLayers } from '../../web/shared/areas.js';
+import { orderViews, setStatus } from '../lib/orders.ts';
 
 /** The print partner's queue: orders to print, mark ready, hand to the courier. */
 export function printRoutes(db: Db) {
@@ -16,11 +16,9 @@ export function printRoutes(db: Db) {
     const [w, p] = scope(u);
     const sts = st === 'active' ? ['new', 'printing', 'ready'] : [st];
     const rows = db.all(`SELECT * FROM orders WHERE ${w} AND status IN (${sts.map(() => '?').join(',')}) ORDER BY CASE status WHEN 'new' THEN 0 WHEN 'printing' THEN 1 ELSE 2 END, id LIMIT 100`, ...p, ...sts);
-    return rows.map((o) => {
-      const v = orderView(db, o, true);
-      const uploads = v.items.flatMap((i: any) => [...i.config.sides.front.layers, ...i.config.sides.back.layers]).filter((l: any) => l.kind === 'image').map((l: any) => db.get('SELECT id, status FROM uploads WHERE id=?', l.ref));
-      return { ...v, needs_review: uploads.some((x: any) => x && x.status !== 'approved') };
-    });
+    const views = orderViews(db, rows, true).map((v) => ({ v, photos: v.items.flatMap((i) => allLayers(i.config) as any[]).filter((l) => l.kind === 'image').map((l) => l.ref as number) }));
+    const waiting = new Set(db.all("SELECT id FROM uploads WHERE status<>'approved' AND id IN (SELECT value FROM json_each(?))", JSON.stringify(views.flatMap((x) => x.photos))).map((u) => u.id));
+    return views.map(({ v, photos }) => ({ ...v, needs_review: photos.some((id) => waiting.has(id)) }));
   }));
   r.patch('/orders/:id', h((req) => {
     const u = requireRole(req, 'printer', 'admin');
@@ -28,8 +26,10 @@ export function printRoutes(db: Db) {
     const [w, p] = scope(u);
     const o = db.get(`SELECT * FROM orders WHERE id=? AND ${w}`, Number(req.params.id), ...p);
     if (!o) throw notFound('الطلب مش في طابورك');
-    if (b.tracking_no) db.run('UPDATE orders SET tracking_no=? WHERE id=?', b.tracking_no, o.id);
-    setStatus(db, o.id, b.status, u.id);
+    db.tx(() => {
+      if (b.tracking_no) db.run('UPDATE orders SET tracking_no=? WHERE id=?', b.tracking_no, o.id);
+      setStatus(db, o.id, b.status, u.id);
+    });
     return { ok: true };
   }));
   return r;

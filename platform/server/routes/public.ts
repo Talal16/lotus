@@ -1,14 +1,19 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import type { Db, Row } from '../db.ts';
-import { h, parse, notFound, json, rateLimit, bad } from '../lib/http.ts';
+import { h, parse, notFound, json, rateLimit, bad, HttpError } from '../lib/http.ts';
 const parseErr = () => bad('رقم الموبايل لازم يكون مصري: 01xxxxxxxxx', 'bad_phone');
-import { normalizePhone, issueOtp, verifyOtp, startSession, endSession } from '../lib/auth.ts';
+import { normalizePhone, issueOtp, verifyOtp, startSession, endSession, showCode } from '../lib/auth.ts';
 import { quote } from '../lib/config.ts';
 import { notify } from '../lib/notify.ts';
+import { cfg } from '../lib/settings.ts';
+import { findCoupon } from '../lib/coupons.ts';
 import { paymobMethods } from '../lib/paymob.ts';
+import { AREAS } from '../../web/shared/areas.js';
 import { PRINT_AREA, PRINT_TIERS } from '../../web/shared/pricing.js';
 
+// the artwork (svg) can be hundreds of KB: lists never read it
+export const DESIGN_COLS = 'd.id, d.slug, d.title_ar, d.title_en, d.aspect, d.palette, d.rarity, d.price_add, d.best_on, d.sales, d.featured, c.slug category_slug';
 export const designOut = (d: Row) => ({
   id: d.id, slug: d.slug, title_ar: d.title_ar, title_en: d.title_en, category: d.category_slug, aspect: d.aspect,
   palette: json(d.palette, []), rarity: d.rarity, price_add: d.price_add, best_on: d.best_on, sales: d.sales, featured: !!d.featured,
@@ -19,9 +24,14 @@ export function publicRoutes(db: Db) {
 
   r.get('/catalog', h((_req, res) => {
     res.setHeader('Cache-Control', 'public, max-age=60');
-    const cats = db.all(`SELECT c.*, (SELECT COUNT(*) FROM designs d WHERE d.active=1 AND (d.category_id=c.id OR d.category_id IN (SELECT id FROM categories k WHERE k.parent_id=c.id))) n,
-      (SELECT d.id FROM designs d WHERE d.active=1 AND (d.category_id=c.id OR d.category_id IN (SELECT id FROM categories k WHERE k.parent_id=c.id)) ORDER BY d.featured DESC, d.sales DESC LIMIT 1) cover
-      FROM categories c WHERE c.active=1 ORDER BY c.sort, c.id`);
+    // one pass over the designs: how many each category has and its best one; parents add up their children in JS
+    const own = new Map(db.all(`SELECT * FROM (SELECT id, category_id, featured, sales, COUNT(*) OVER (PARTITION BY category_id) n, ROW_NUMBER() OVER (PARTITION BY category_id ORDER BY featured DESC, sales DESC, id) rn
+      FROM designs WHERE active=1) WHERE rn=1`).map((d) => [d.category_id, d]));
+    const rows = db.all('SELECT * FROM categories ORDER BY sort, id');
+    const cats = rows.filter((c) => c.active).map((c) => {
+      const best = [c, ...rows.filter((k) => k.parent_id === c.id)].map((k) => own.get(k.id)).filter((d) => !!d);
+      return { ...c, n: best.reduce((a, d) => a + d!.n, 0), cover: best.sort((x, y) => y!.featured - x!.featured || y!.sales - x!.sales || x!.id - y!.id)[0]?.id ?? null } as Row;
+    });
     const tree = cats.filter((c) => !c.parent_id).map((p) => ({ ...pickCat(p), children: cats.filter((c) => c.parent_id === p.id).map(pickCat) }));
     return {
       departments: db.all('SELECT id, name_ar, name_en FROM departments ORDER BY sort'),
@@ -31,8 +41,8 @@ export function publicRoutes(db: Db) {
       sizes: db.all('SELECT id, kind, chest_cm, length_cm FROM sizes ORDER BY sort'),
       governorates: db.all('SELECT id, name_ar, name_en, ship_fee, days FROM governorates WHERE active=1 ORDER BY sort'),
       categories: tree,
-      pricing: { print_prices: db.setting('print_prices'), extra_side: db.setting('extra_side'), upload_fee: db.setting('upload_fee'), cod_fee: db.setting('cod_fee'), free_ship_over: db.setting('free_ship_over') },
-      print_area: PRINT_AREA, print_tiers: PRINT_TIERS,
+      pricing: { print_prices: cfg(db, 'print_prices'), area_prices: cfg(db, 'area_prices'), extra_side: cfg(db, 'extra_side'), upload_fee: cfg(db, 'upload_fee'), cod_fee: cfg(db, 'cod_fee'), free_ship_over: cfg(db, 'free_ship_over') },
+      print_area: PRINT_AREA, print_areas: AREAS, print_tiers: PRINT_TIERS,
       payments: { cod: true, ...paymobMethods() },
       total_designs: db.get('SELECT COUNT(*) n FROM designs WHERE active=1')!.n,
     };
@@ -44,7 +54,8 @@ export function publicRoutes(db: Db) {
     on: z.enum(['light', 'dark']).optional(), rarity: z.enum(['common', 'rare', 'legendary']).optional(), featured: z.coerce.boolean().optional(),
     page: z.coerce.number().int().min(1).max(500).default(1), limit: z.coerce.number().int().min(1).max(60).default(24), ids: z.string().max(400).optional(),
   });
-  r.get('/designs', h((req) => {
+  r.get('/designs', h((req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=60');
     const q = parse(DesignQuery, req.query);
     const where = ['d.active=1'], p: any[] = [];
     if (q.cat) { where.push('(c.slug=? OR pc.slug=?)'); p.push(q.cat, q.cat); }
@@ -52,11 +63,11 @@ export function publicRoutes(db: Db) {
     if (q.on) { where.push("d.best_on IN ('any', ?)"); p.push(q.on); }
     if (q.rarity) { where.push('d.rarity=?'); p.push(q.rarity); }
     if (q.featured) where.push('d.featured=1');
-    if (q.ids) { const ids = q.ids.split(',').map(Number).filter((n) => n > 0).slice(0, 60); where.push(`d.id IN (${ids.map(() => '?').join(',') || 'NULL'})`); p.push(...ids); }
+    if (q.ids) { const ids = q.ids.split(',').map(Number).filter((n) => n > 0).slice(0, 60); where.push('d.id IN (SELECT value FROM json_each(?))'); p.push(JSON.stringify(ids)); }
     const order = { popular: 'd.sales DESC, d.id', new: 'd.id DESC', rare: "CASE d.rarity WHEN 'legendary' THEN 0 WHEN 'rare' THEN 1 ELSE 2 END, d.sales DESC", az: 'd.title_ar' }[q.sort];
     const from = `FROM designs d JOIN categories c ON c.id=d.category_id LEFT JOIN categories pc ON pc.id=c.parent_id WHERE ${where.join(' AND ')}`;
     const total = db.get(`SELECT COUNT(*) n ${from}`, ...p)!.n as number;
-    const items = db.all(`SELECT d.*, c.slug category_slug ${from} ORDER BY ${order} LIMIT ? OFFSET ?`, ...p, q.limit, (q.page - 1) * q.limit);
+    const items = db.all(`SELECT ${DESIGN_COLS} ${from} ORDER BY ${order} LIMIT ? OFFSET ?`, ...p, q.limit, (q.page - 1) * q.limit);
     return { items: items.map(designOut), total, page: q.page, pages: Math.max(1, Math.ceil(total / q.limit)) };
   }));
 
@@ -68,36 +79,37 @@ export function publicRoutes(db: Db) {
     res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
     res.send(d.svg);
   }));
-  r.get('/designs/:id', h((req) => {
+  // a view is counted in memory and written every few seconds, not one disk sync per page view
+  const views = new Map<number, number>();
+  const flush = () => { try { db.tx(() => { for (const [id, n] of views) db.run('UPDATE designs SET views=views+? WHERE id=?', n, id); }); } catch { /* closing down */ } views.clear(); };
+  r.get('/designs/:id', h((req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
     const id = Number(req.params.id);
-    const d = db.get('SELECT d.*, c.slug category_slug, c.name_ar category_ar FROM designs d JOIN categories c ON c.id=d.category_id WHERE d.id=? AND d.active=1', id);
+    const d = db.get(`SELECT ${DESIGN_COLS}, d.tags, c.name_ar category_ar FROM designs d JOIN categories c ON c.id=d.category_id WHERE d.id=? AND d.active=1`, id);
     if (!d) throw notFound('التصميم مش موجود');
-    db.run('UPDATE designs SET views=views+1 WHERE id=?', id);
+    if (!views.size) setTimeout(flush, 5000).unref();
+    views.set(id, (views.get(id) || 0) + 1);
     return { ...designOut(d), category_ar: d.category_ar, tags: d.tags };
   }));
 
-  r.post('/quote', h((req) => { const q = quote(db, req.body?.config, req.user?.id); return { unit: q.unit, lines: q.lines }; }));
+  r.post('/quote', rateLimit({ windowMs: 60_000, max: 240 }), h((req) => { const q = quote(db, req.body?.config, req.user?.id); return { unit: q.unit, lines: q.lines }; }));
 
-  r.get('/coupons/:code', h((req) => {
-    const c = db.get("SELECT * FROM coupons WHERE code=? AND active=1 AND (expires_at IS NULL OR expires_at > datetime('now')) AND (max_uses IS NULL OR used < max_uses)", String(req.params.code).toUpperCase());
-    if (!c) throw notFound('الكوبون مش صالح');
+  r.get('/coupons/:code', rateLimit({ windowMs: 10 * 60_000, max: 40 }), h((req) => {
+    let c;
+    try { c = findCoupon(db, String(req.params.code), req.user?.id); } catch (e: any) { throw e.code === 'coupon_login' ? e : new HttpError(404, 'الكوبون مش صالح', 'not_found'); }
     return { code: c.code, pct: c.pct, note: c.note };
   }));
 
   // ---- auth (phone + one-time code)
-  const otpLimit = rateLimit({ windowMs: 10 * 60_000, max: 10 });
-  r.post('/auth/otp', otpLimit, h(async (req) => {
+  const otpLimit = () => rateLimit({ windowMs: 10 * 60_000, max: 10 });
+  r.post('/auth/otp', otpLimit(), h(async (req) => {
     const phone = normalizePhone(parse(z.object({ phone: z.string().max(20) }), req.body).phone);
     if (!phone) throw parseErr();
     const code = issueOtp(db, phone);
     await notify.otp(phone, code);
-    // Demo mode (TBOX_DEMO=1, e.g. a public test deploy with no SMS yet): show the code on screen to customers only.
-    // Admin/printer codes never leave the server log, so the public can't sign in as staff.
-    const staff = normalizePhone(process.env.TBOX_ADMIN_PHONE || '') === phone || db.get("SELECT id FROM users WHERE phone=? AND role!='customer'", phone);
-    const show = process.env.NODE_ENV !== 'production' || (process.env.TBOX_DEMO === '1' && !staff);
-    return { sent: true, phone, ...(show ? { dev_code: code } : {}) };
+    return { sent: true, phone, ...(showCode(db, req, phone) ? { dev_code: code } : {}) };
   }));
-  r.post('/auth/verify', otpLimit, h((req, res) => {
+  r.post('/auth/verify', otpLimit(), h((req, res) => {
     const b = parse(z.object({ phone: z.string().max(20), code: z.string().max(8), name: z.string().trim().max(60).optional() }), req.body);
     const phone = normalizePhone(b.phone);
     if (!phone) throw parseErr();

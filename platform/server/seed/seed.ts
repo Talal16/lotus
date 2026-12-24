@@ -2,7 +2,10 @@
 // the design library, a print partner and the first admin.
 //   npm run seed            → reset the catalog and the designs, keep users and orders
 //   TBOX_ADMIN_PHONE=01xxxxxxxxx npm run seed   → that phone signs in as admin
+import { pathToFileURL } from 'node:url';
 import { openDb, type Db } from '../db.ts';
+import { normalizePhone } from '../lib/auth.ts';
+import { DEFAULT_TEMPLATE, fillPlaceholderCodes } from '../lib/codes.ts';
 import { CATEGORIES, generateDesigns } from './designs.ts';
 
 export const FITS = [
@@ -46,6 +49,9 @@ const GOVS: [string, string, string, number, string][] = [
 export function seed(db: Db, { reset = false } = {}) {
   const designs = generateDesigns();
   db.tx(() => {
+    // codes come from the client: a reset must not throw them away
+    const codes = ['fabrics', 'colors', 'sizes'].flatMap((t) => db.all(`SELECT id, code FROM ${t} WHERE code IS NOT NULL`).map((r) => ({ t, ...r }) as any));
+    const fitCodes = db.all('SELECT id, code_model, code_cut FROM fits');
     if (reset) {
       // order items keep their own copy of the configuration, so the library can be rebuilt
       db.exec('DELETE FROM favorites; DELETE FROM designs; DELETE FROM categories; DELETE FROM fabrics; DELETE FROM colors; DELETE FROM sizes; DELETE FROM departments;');
@@ -57,9 +63,14 @@ export function seed(db: Db, { reset = false } = {}) {
     FABRICS.forEach((f, i) => up('INSERT OR REPLACE INTO fabrics (id,name_ar,name_en,note_ar,price_add,fits,sort) VALUES (?,?,?,?,?,?,?)', f.id, f.ar, f.en, f.note, f.add, f.fits ? JSON.stringify(f.fits) : null, i));
     COLORS.forEach(([id, ar, en, hex], i) => up('INSERT OR REPLACE INTO colors (id,name_ar,name_en,hex,sort) VALUES (?,?,?,?,?)', id, ar, en, hex, i));
     SIZES.forEach(([id, kind, chest, len], i) => up('INSERT OR REPLACE INTO sizes (id,kind,chest_cm,length_cm,sort) VALUES (?,?,?,?,?)', id, kind, chest, len, i));
+    for (const c of codes) up(`UPDATE ${c.t} SET code=? WHERE id=?`, c.code, c.id);
+    for (const f of fitCodes) up('UPDATE fits SET code_model=?, code_cut=? WHERE id=?', f.code_model, f.code_cut, f.id);
+    fillPlaceholderCodes(db);
     GOVS.forEach(([id, ar, en, fee, days], i) => up('INSERT OR IGNORE INTO governorates (id,name_ar,name_en,ship_fee,days,sort) VALUES (?,?,?,?,?,?)', id, ar, en, fee, days, i));
     const settings: Record<string, unknown> = {
       print_prices: { S: 0, M: 60, L: 120 }, extra_side: 80, upload_fee: 20, cod_fee: 15, free_ship_over: 1500,
+      area_prices: { sleeve: 40, cuff: 25, collar: 25 }, order_code_template: DEFAULT_TEMPLATE,
+      game_coupon: { enabled: true, pct: 20, attempts_per_day: null, coupons_per_customer: null, valid_days: null },
       currency: 'EGP', brand: { name: 'T-BOX', name_ar: 'تي بوكس', tagline: 'T.SHIRT DREAM BOX' },
     };
     for (const [k, v] of Object.entries(settings)) up('INSERT OR IGNORE INTO settings (key,value) VALUES (?,?)', k, JSON.stringify(v));
@@ -81,13 +92,14 @@ export function seed(db: Db, { reset = false } = {}) {
       'INSERT INTO designs (slug,category_id,title_ar,title_en,svg,aspect,palette,tags,rarity,price_add,best_on,featured,sales,views) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
       d.slug, catId[d.cat], d.ar, d.en, d.svg, d.aspect, JSON.stringify(d.palette), d.tags, d.rarity, d.price, d.best_on, d.featured, (i * 37) % 97, (i * 53) % 400,
     ));
-    const admin = process.env.TBOX_ADMIN_PHONE;
+    const admin = normalizePhone(process.env.TBOX_ADMIN_PHONE || '');
     if (admin) up("INSERT INTO users (phone,name,role) VALUES (?, 'Admin', 'admin') ON CONFLICT(phone) DO UPDATE SET role='admin'", admin);
   });
   return { designs: designs.length, categories: Object.keys(CATEGORIES).length };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL: a Windows path is not file:// + path, and the seed command did nothing there
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const db = openDb();
   const has = db.get('SELECT COUNT(*) n FROM designs')!.n;
   if (has && !process.argv.includes('--reset')) { console.log(`already seeded (${has} designs). Use --reset to rebuild the catalog.`); process.exit(0); }

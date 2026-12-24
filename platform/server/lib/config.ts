@@ -1,35 +1,41 @@
 // A garment configuration from the studio, validated against the catalog, and priced.
 import { z } from 'zod';
 import type { Db, Row } from '../db.ts';
-import { unitPrice, PRINT_AREA } from '../../web/shared/pricing.js';
+import { unitPrice } from '../../web/shared/pricing.js';
+import { AREAS, allLayers } from '../../web/shared/areas.js';
 import { bad, json } from './http.ts';
+import { cfg } from './settings.ts';
 
 export const FONTS = ['lalezar', 'kufi', 'amiri', 'alex', 'cairo'] as const;
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const num = (lo: number, hi: number) => z.number().finite().min(lo).max(hi);
-export const Layer = z.object({
+const Layer = z.object({
   kind: z.enum(['design', 'text', 'image']),
   ref: z.number().int().positive().optional(),          // design id / upload id
   text: z.string().trim().min(1).max(40).optional(),
   font: z.enum(FONTS).optional(),
   color: hex.optional(),
-  x: num(-PRINT_AREA.w, PRINT_AREA.w), y: num(-PRINT_AREA.h, PRINT_AREA.h),   // cm from the print-area centre
-  w: num(1, 40), ar: num(0.05, 10), rot: num(-360, 360).default(0),
-  url: z.string().max(80).optional(),                  // image layers: set by the server from the upload
+  x: z.number(), y: z.number(), w: z.number(),          // cm from the area centre; bounds depend on the area
+  ar: num(0.05, 10), rot: num(-360, 360).default(0),
+  url: z.string().max(80).optional(),                   // image layers: the upload's file, checked in checkConfig
 }).refine((l) => (l.kind === 'text' ? !!l.text : !!l.ref), { message: 'layer needs text or ref' });
-const Side = z.object({ layers: z.array(Layer).max(6).default([]) });
+type Layer = z.infer<typeof Layer>;
+/** A layer may hang over the edge of its area (it is clipped), but not sit far away from it. */
+const inArea = (a: { w: number; h: number; group: string }) => Layer.refine(
+  (l) => Math.abs(l.x) <= a.w && Math.abs(l.y) <= a.h && l.w >= (a.group === 'body' ? 1 : 0.3) && l.w <= (a.w * 4) / 3,
+  { message: 'layer outside the area' });
+const Sides = z.object(Object.fromEntries(AREAS.map((a) => [a.id, z.object({ layers: z.array(inArea(a)).max(a.max).default(() => []) }).default(() => ({ layers: [] }))])));
 export const Config = z.object({
   fit: z.string().max(30), color: z.string().max(30), fabric: z.string().max(30),
-  sides: z.object({ front: Side.default({ layers: [] }), back: Side.default({ layers: [] }) }),
+  sides: Sides.default(() => Sides.parse({})),
 });
-export type Config = z.infer<typeof Config>;
+export type Config = { fit: string; color: string; fabric: string; sides: Record<string, { layers: Layer[] }> };
 
 export function pricingCatalog(db: Db, designIds: number[] = []) {
   const fits = Object.fromEntries(db.all('SELECT id, base_price FROM fits WHERE active=1').map((f) => [f.id, { base: f.base_price }]));
   const fabrics = Object.fromEntries(db.all('SELECT id, price_add FROM fabrics WHERE active=1').map((f) => [f.id, { price_add: f.price_add }]));
-  const designs: Record<number, { price_add: number }> = {};
-  for (const id of new Set(designIds)) { const d = db.get('SELECT price_add FROM designs WHERE id=? AND active=1', id); if (d) designs[id] = { price_add: d.price_add }; }
-  return { fits, fabrics, designs, printPrices: db.setting('print_prices', { S: 0, M: 60, L: 120 }), extraSide: db.setting('extra_side', 80), uploadFee: db.setting('upload_fee', 20) };
+  const designs = Object.fromEntries((designIds.length ? db.all('SELECT id, price_add FROM designs WHERE active=1 AND id IN (SELECT value FROM json_each(?))', JSON.stringify(designIds)) : []).map((d) => [d.id, { price_add: d.price_add }]));
+  return { fits, fabrics, designs, printPrices: cfg(db, 'print_prices'), areaPrices: cfg(db, 'area_prices'), extraSide: cfg(db, 'extra_side'), uploadFee: cfg(db, 'upload_fee') };
 }
 
 /** Check every reference in the configuration against the database. Throws a 400 with a readable message. */
@@ -41,23 +47,38 @@ export function checkConfig(db: Db, c: Config, userId?: number | null) {
   const allowed = json(fab.fits);
   if (allowed && !allowed.includes(c.fit)) throw bad(`قماش ${fab.name_ar} مش متاح لـ ${fit.name_ar}`);
   if (!db.get('SELECT id FROM colors WHERE id=? AND active=1', c.color)) throw bad('اللون ده مش متاح');
-  const designIds: number[] = [];
-  for (const side of [c.sides.front, c.sides.back]) for (const l of side.layers) {
-    if (l.kind === 'design') { if (!db.get('SELECT id FROM designs WHERE id=? AND active=1', l.ref!)) throw bad('تصميم مش موجود'); designIds.push(l.ref!); }
-    if (l.kind === 'image') {
-      const u = db.get<Row>('SELECT * FROM uploads WHERE id=?', l.ref!);
-      if (!u || u.status === 'rejected') throw bad('الصورة المرفوعة مش متاحة');
-      if (u.user_id && u.user_id !== userId) throw bad('الصورة دي مش بتاعتك');
-      l.url = '/u/' + u.file;
-    } else delete l.url;
+  const layers = allLayers(c) as Layer[];
+  if (!layers.length) throw bad('حط تصميم على الأقل على وش واحد');
+  const refs = (kind: string) => [...new Set(layers.filter((l) => l.kind === kind).map((l) => l.ref!))];
+  const designIds = refs('design'), uploadIds = refs('image');
+  if (designIds.length && db.get('SELECT COUNT(*) n FROM designs WHERE active=1 AND id IN (SELECT value FROM json_each(?))', JSON.stringify(designIds))!.n !== designIds.length) throw bad('فيه تصميم في التيشيرت مبقاش متاح، شيله أو غيّره', 'design_gone');
+  const uploads = new Map<number, Row>((uploadIds.length ? db.all('SELECT id, user_id, file, status, shared FROM uploads WHERE id IN (SELECT value FROM json_each(?))', JSON.stringify(uploadIds)) : []).map((u) => [u.id, u]));
+  for (const l of layers) {
+    if (l.kind !== 'image') { delete l.url; continue; }
+    const u = uploads.get(l.ref!);
+    if (!u || u.status === 'rejected') throw bad('الصورة المرفوعة مش متاحة');
+    const url = '/u/' + u.file;
+    // a photo with an owner is for that owner. A guest's photo and the copy behind a share link have none: ids can be counted,
+    // so the caller must also know the random file name (it comes with the upload answer and with the shared design)
+    if (u.user_id ? u.user_id !== userId : l.url !== url) throw bad('الصورة دي مش بتاعتك');
+    l.url = url;
   }
-  if (!c.sides.front.layers.length && !c.sides.back.layers.length) throw bad('حط تصميم على الأقل على وش واحد');
   return { fit, fab, designIds };
 }
 
-export function quote(db: Db, raw: unknown, userId?: number | null) {
+/** Uploads used by something saved are never cleaned up. */
+export function keepUploads(db: Db, c: Config) {
+  const ids = (allLayers(c) as Layer[]).filter((l) => l.kind === 'image').map((l) => l.ref!);
+  if (ids.length) db.run('UPDATE uploads SET keep=1 WHERE keep=0 AND file IN (SELECT file FROM uploads WHERE id IN (SELECT value FROM json_each(?)))', JSON.stringify(ids));
+}
+
+export function parseConfig(raw: unknown): Config {
   const r = Config.safeParse(raw);
   if (!r.success) throw bad('تصميم غير صالح: ' + r.error.issues[0].path.join('.') + ' ' + r.error.issues[0].message, 'validation');
-  const { designIds } = checkConfig(db, r.data, userId);
-  return { config: r.data, ...unitPrice(pricingCatalog(db, designIds), r.data) };
+  return r.data as Config;
+}
+export function quote(db: Db, raw: unknown, userId?: number | null) {
+  const config = parseConfig(raw);
+  const { designIds } = checkConfig(db, config, userId);
+  return { config, ...unitPrice(pricingCatalog(db, designIds), config) };
 }

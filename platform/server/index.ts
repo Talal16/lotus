@@ -1,11 +1,21 @@
 import { openDb } from './db.ts';
-import { createApp } from './app.ts';
+import { createApp, UPLOADS } from './app.ts';
 import { seed } from './seed/seed.ts';
+import { cleanup } from './lib/cleanup.ts';
 
 const db = openDb();
 if (!db.get('SELECT COUNT(*) n FROM designs')!.n) {
   const r = seed(db);
   console.log(`first run: seeded ${r.designs} designs`);
 }
+const tidy = () => cleanup(db, UPLOADS).catch((e) => console.error('cleanup', e));
+tidy();
+setInterval(tidy, 60 * 60_000).unref();
 const port = Number(process.env.PORT || 8080);
-createApp(db).listen(port, () => console.log(`T-BOX on http://localhost:${port}`));
+const server = createApp(db).listen(port, () => console.log(`T-BOX on http://localhost:${port}`));
+// a deploy sends SIGTERM: finish what is being answered, then close the database cleanly
+for (const s of ['SIGTERM', 'SIGINT'] as const) process.once(s, () => {
+  server.close(() => { db.close(); process.exit(0); });
+  server.closeIdleConnections();
+  setTimeout(() => process.exit(0), 5000).unref();
+});

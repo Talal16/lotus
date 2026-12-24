@@ -1,7 +1,7 @@
 // Admin-uploaded design artwork: accept plain vector SVG only.
 import { bad } from './http.ts';
 
-const BLOCK = [/<script/i, /<foreignObject/i, /\son[a-z]+\s*=/i, /javascript:/i, /<!ENTITY/i, /<iframe/i, /<embed/i, /<object/i, /(?:href|src)\s*=\s*["']\s*(?:https?:|\/\/|data:(?!image\/(?:png|jpeg|webp);base64,))/i, /@import/i, /url\(\s*["']?\s*(?:https?:|\/\/)/i];
+const BLOCK = [/<script/i, /<foreignObject/i, /[\s"'\/]on[a-z]+\s*=/i, /javascript:/i, /<!ENTITY/i, /<iframe/i, /<embed/i, /<object/i, /(?:href|src)\s*=\s*["']\s*(?:https?:|\/\/|data:(?!image\/(?:png|jpeg|webp);base64,))/i, /@import/i, /url\(\s*["']?\s*(?:https?:|\/\/)/i];
 
 export function cleanSvg(svg: string) {
   const s = svg.trim().replace(/^<\?xml[^>]*>\s*/i, '').replace(/<!DOCTYPE[^>]*>\s*/i, '').replace(/<!--[\s\S]*?-->/g, '');
