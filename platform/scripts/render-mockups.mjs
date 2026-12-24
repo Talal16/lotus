@@ -1,33 +1,24 @@
-// Renders the 3D garment models flat (front and back) into the shading maps the 2D studio uses:
-//   web/mockups/<fit>-<side>-shade.webp   grey shading + alpha (multiply, and the garment mask)
-//   web/mockups/<fit>-<side>-light.webp   highlights (screen)
-//   web/mockups/mockups.json              pixel geometry: pixels per metre, frame top, print centres
-// Needs the server running (npm start) — usage: node scripts/render-mockups.mjs [http://localhost:8080]
-import { createRequire } from 'node:module';
-const { chromium } = createRequire(import.meta.url)('playwright');   // the globally installed Playwright
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-const base = process.argv[2] || 'http://localhost:8080';
-const out = new URL('../web/mockups/', import.meta.url).pathname;
+// Renders the 3D garment models flat, from the four pictures of shared/areas.js, into the maps the 2D studio uses:
+//   web/mockups/<model>-<view>-shade.webp   grey shading + alpha (multiply, and the outline of the garment)
+//   web/mockups/<model>-<view>-light.webp   highlights (screen)
+//   web/mockups/<model>-<view>-mask.webp    alpha tiles: where each print area takes ink in that picture
+//   web/mockups/mockups.json                { [model]: { [view]: { bbox, masks: { [area]: [x, y, w, h, sx, sy, sw, sh] } } } }
+// Reads the files directly, no server needed. Usage: node scripts/render-mockups.mjs [model …]
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { openPage } from './page.mjs';
+import { FRAMES } from '../web/shared/frames.js';
+
+const out = fileURLToPath(new URL('../web/mockups/', import.meta.url)), only = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
-const FITS = ['regular', 'oversize', 'slim', 'crop', 'longsleeve', 'polo', 'hoodie'];
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const p = await b.newPage();
-p.on('console', (m) => console.log('page:', m.text()));
-await p.route(base + '/__mockup.html', (r) => r.fulfill({ contentType: 'text/html', body: readFileSync(new URL('./mockup.html', import.meta.url)) }));
-await p.goto(base + '/__mockup.html');
-await p.waitForFunction(() => window.ready, null, { timeout: 60000 });
-// one frame for every fit, so sizes compare honestly (a hoodie looks bigger than a crop top)
-let lo = [9, 9, 9], hi = [-9, -9, -9];
-for (const f of FITS) { const bb = await p.evaluate((f) => window.render(f), f); lo = lo.map((v, i) => Math.min(v, bb.min[i])); hi = hi.map((v, i) => Math.max(v, bb.max[i])); }
-const half = Math.max(Math.abs(lo[0]), Math.abs(hi[0])) * 1.04, cy = (lo[1] + hi[1]) / 2;
-const frame = { half: Math.max(half, (hi[1] - lo[1]) / 2 * 1.04 * 800 / 960), cy };
-console.log('frame', frame);
-const meta = {};
-for (const f of FITS) {
-  const r = await p.evaluate(([f, fr]) => window.render(f, fr), [f, frame]);
-  meta[f] = { ppm: r.ppm, top: r.top, W: r.W, H: r.H, front: { centre_y: r.front.centre_y, bbox: r.front.bbox }, back: { centre_y: r.back.centre_y, bbox: r.back.bbox } };
-  for (const s of ['front', 'back']) for (const k of ['shade', 'light']) writeFileSync(`${out}${f}-${s}-${k}.webp`, Buffer.from(r[s][k].split(',')[1], 'base64'));
-  console.log('rendered', f);
+const { browser, page } = await openPage(readFileSync(new URL('./mockup.html', import.meta.url), 'utf8'));
+const old = only.length && existsSync(out + 'mockups.json') ? JSON.parse(readFileSync(out + 'mockups.json', 'utf8')) : {}, meta = {};
+for (const model of Object.keys(FRAMES)) {
+  if (only.length && !only.includes(model)) { if (old[model]) meta[model] = old[model]; continue; }
+  const r = await page.evaluate((m) => window.render(m), model);
+  for (const [view, { files }] of Object.entries(r)) for (const [k, url] of Object.entries(files)) writeFileSync(`${out}${model}-${view}-${k}.webp`, Buffer.from(url.split(',')[1], 'base64'));
+  meta[model] = Object.fromEntries(Object.entries(r).map(([v, { bbox, masks }]) => [v, { bbox, masks }]));
+  console.log('rendered', model, Object.entries(meta[model]).map(([v, m]) => `${v}: ${Object.keys(m.masks).join(' ')}`).join(' · '));
 }
-writeFileSync(out + 'mockups.json', JSON.stringify(meta, null, 1));
-await b.close();
+writeFileSync(out + 'mockups.json', JSON.stringify(meta));
+await browser.close();

@@ -10,6 +10,9 @@
 //   g.setPrint('front', canvasOrImage, { size: 0.3 });   // size = print width in metres
 //   g.setPrint('back', null);                           // remove
 //
+// Prints on every area (sleeves, sleeve edges, collar…): pass { areas: [{ id, w, h, frame }] } (cm; frames as in
+// platform/web/shared/frames.js) and use g.setAreas(atlasCanvas, { front: [x, y, w, h], … }) instead of setPrint.
+//
 // Scene expectations: an environment map (e.g. RoomEnvironment through PMREMGenerator),
 // renderer.outputColorSpace = SRGBColorSpace and AgX/ACES tone mapping.
 
@@ -37,6 +40,42 @@ function knitTexture(THREE) {
   return t;
 }
 
+// Print areas in the shader: frames are packed so that only the areas in use cost anything.
+const MAX_AREAS = 7;
+/** areaAt(i, p, n) → (u, v in metres from the area centre, how much ink the fabric takes there). Twin of surface() in frames.js. */
+export const AREA_GLSL = `
+uniform vec3 aC[${MAX_AREAS}];uniform vec3 aX[${MAX_AREAS}];uniform vec3 aY[${MAX_AREAS}];uniform vec3 aN[${MAX_AREAS}];uniform vec4 aP[${MAX_AREAS}];
+vec3 areaAt(int i,vec3 p,vec3 n){
+  vec3 q=p-aC[i];float a=dot(q,aX[i]),d=dot(q,aN[i]),r=aP[i].x,u=a,off=abs(d);vec3 o=aN[i];
+  if(r>0.){float h=length(vec2(a,d+r));u=r*atan(a,d+r);o=(aX[i]*a+aN[i]*(d+r))/max(h,1e-5);off=abs(h-r);}
+  return vec3(u,dot(q,aY[i])+aP[i].y*u*u,smoothstep(.05,.3,dot(n,o))*(1.-smoothstep(aP[i].z*.8,aP[i].z,off)));
+}`;
+export function areaUniforms(THREE) {
+  const v = (T) => ({ value: Array.from({ length: MAX_AREAS }, () => new T()) });
+  return { aC: v(THREE.Vector3), aX: v(THREE.Vector3), aY: v(THREE.Vector3), aN: v(THREE.Vector3), aP: v(THREE.Vector4) };
+}
+export function putFrame(U, i, f) { U.aC.value[i].fromArray(f.c); U.aX.value[i].fromArray(f.x); U.aY.value[i].fromArray(f.y); U.aN.value[i].fromArray(f.n); U.aP.value[i].set(f.r, f.b, f.t, 0); }
+
+const LEGACY = {
+  head: `uniform sampler2D pF;uniform sampler2D pB;uniform vec3 fC;uniform vec3 bC;
+vec4 tap(sampler2D t,vec2 uv){return (uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.)?vec4(0):texture2D(t,uv);}`,
+  ink: `vec4 f=tap(pF,vec2(vOP.x/fC.z+.5,(vOP.y-fC.y)/fC.z+.5))*smoothstep(.05,.3,n.z)*step(0.,vOP.z)*(1.-rib);
+  vec4 b=tap(pB,vec2(-vOP.x/bC.z+.5,(vOP.y-bC.y)/bC.z+.5))*smoothstep(.05,.3,-n.z)*step(vOP.z,0.)*(1.-rib);
+  if(!gl_FrontFacing){f=vec4(0);b=vec4(0);}
+  float ink=max(f.a,b.a);
+  diffuseColor.rgb=mix(diffuseColor.rgb,f.rgb,f.a*.95);diffuseColor.rgb=mix(diffuseColor.rgb,b.rgb,b.a*.95);`,
+};
+// One atlas texture for all areas (cheap phones have few texture units). Colours are premultiplied, so edges have no dark
+// fringe; the gradients are taken per area, so the borders between areas have no mip seams.
+const AREAS_GL = {
+  head: `uniform sampler2D aT;uniform int aCount;uniform vec2 aS[${MAX_AREAS}];uniform vec4 aR[${MAX_AREAS}];${AREA_GLSL}`,
+  ink: `float ink=0.;
+  for(int i=0;i<${MAX_AREAS};i++){if(i>=aCount)break;
+    vec3 q=areaAt(i,vOP,n);vec2 s=q.xy/aS[i]+.5,uv=aR[i].xy+s*aR[i].zw,gx=dFdx(uv),gy=dFdy(uv);
+    if(q.z>0.&&s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&gl_FrontFacing){vec4 t=textureGrad(aT,uv,gx,gy);float k=t.a*q.z*.95;
+      if(k>0.){diffuseColor.rgb=mix(diffuseColor.rgb,sRGBTransferEOTF(vec4(t.rgb/t.a,1.)).rgb,k);ink=max(ink,k);}}}`,
+};
+
 const WHITE = (THREE) => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; return t; };
 const EMPTY = (THREE) => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; };
 
@@ -60,7 +99,7 @@ function bakeQ(THREE, o) {
 
 // Pass a GLTFLoader that already has setMeshoptDecoder(MeshoptDecoder) (three/addons/libs/meshopt_decoder.module.js),
 // or the GLTFLoader class plus { meshopt: MeshoptDecoder } in options.
-export async function createGarment(THREE, GLTFLoader, url, { fit = 'regular', color = '#f4f3ef', knit = 0.22, meshopt = null } = {}) {
+export async function createGarment(THREE, GLTFLoader, url, { fit = 'regular', color = '#f4f3ef', knit = 0.22, meshopt = null, areas = null } = {}) {
   const ld = typeof GLTFLoader === 'function' ? new GLTFLoader() : GLTFLoader;
   if (meshopt) ld.setMeshoptDecoder(meshopt);
   const gltf = await ld.loadAsync(url);
@@ -77,9 +116,12 @@ export async function createGarment(THREE, GLTFLoader, url, { fit = 'regular', c
   geo.computeBoundingBox();
 
   const [fy, by] = PRINT_CENTRE[fit] || PRINT_CENTRE.regular;
+  const gl = areas ? AREAS_GL : LEGACY;
   const U = {
-    pF: { value: EMPTY(THREE) }, pB: { value: EMPTY(THREE) },
-    fC: { value: new THREE.Vector3(0, fy, 1e3) }, bC: { value: new THREE.Vector3(0, by, 1e3) },   // z = print width
+    ...(areas
+      ? { ...areaUniforms(THREE), aT: { value: EMPTY(THREE) }, aCount: { value: 0 }, aS: { value: Array.from({ length: MAX_AREAS }, () => new THREE.Vector2(1, 1)) }, aR: { value: Array.from({ length: MAX_AREAS }, () => new THREE.Vector4()) } }
+      : { pF: { value: EMPTY(THREE) }, pB: { value: EMPTY(THREE) },
+        fC: { value: new THREE.Vector3(0, fy, 1e3) }, bC: { value: new THREE.Vector3(0, by, 1e3) } }),   // z = print width
     knitT: { value: knitTexture(THREE) }, aoT: { value: gm.aoMap || WHITE(THREE) }, knitS: { value: knit }, ribProc: { value: hasAO ? 0 : 1 },
   };
   gm.normalMap.anisotropy = 8;
@@ -94,18 +136,15 @@ export async function createGarment(THREE, GLTFLoader, url, { fit = 'regular', c
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP=position;vON=normal;vRib=_rib;vAO=_ao;vKU=kuv;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform sampler2D pF;uniform sampler2D pB;uniform vec3 fC;uniform vec3 bC;uniform sampler2D knitT;uniform sampler2D aoT;uniform float knitS;uniform float ribProc;
+uniform sampler2D knitT;uniform sampler2D aoT;uniform float knitS;uniform float ribProc;
 varying vec3 vOP;varying vec3 vON;varying float vRib;varying float vAO;varying vec2 vKU;
-vec4 tap(sampler2D t,vec2 uv){return (uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.)?vec4(0):texture2D(t,uv);}`)
+${gl.head}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
   float ao=texture2D(aoT,vNormalMapUv).r*vAO;float rib=smoothstep(.3,.7,vRib);
   vec3 n=normalize(vON);
-  vec4 f=tap(pF,vec2(vOP.x/fC.z+.5,(vOP.y-fC.y)/fC.z+.5))*smoothstep(.05,.3,n.z)*step(0.,vOP.z)*(1.-rib);
-  vec4 b=tap(pB,vec2(-vOP.x/bC.z+.5,(vOP.y-bC.y)/bC.z+.5))*smoothstep(.05,.3,-n.z)*step(vOP.z,0.)*(1.-rib);
-  if(!gl_FrontFacing){f=vec4(0);b=vec4(0);}
-  float ink=max(f.a,b.a);
-  diffuseColor.rgb=mix(diffuseColor.rgb,f.rgb,f.a*.95);diffuseColor.rgb=mix(diffuseColor.rgb,b.rgb,b.a*.95);
+  ${gl.ink}
   diffuseColor.rgb*=mix(1.,ao,.75)*(1.-rib*.06)*(gl_FrontFacing?1.:.7);`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.sheenColor*=1.-ink*.85;')   // ink has no fuzz: without this, prints look washed out
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-ink*.12+rib*.04,0.,1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   {vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 s0=dFdx(vKU),s1=dFdy(vKU);vec3 N=normal;
@@ -128,7 +167,19 @@ vec4 tap(sampler2D t,vec2 uv){return (uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.)?vec4(0
     const t = new THREE.CanvasTexture(image); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     u.value = t; cen.value.z = size;
   }
+  /** Prints from one canvas: `rects` says where each area's drawing is in it (px); `redrawn` = upload it again. No canvas = no prints. */
+  function setAreas(atlas, rects = {}, redrawn = true) {
+    const on = atlas ? areas.filter((a) => rects[a.id]) : [];
+    on.forEach((a, i) => { const [x, y, w, h] = rects[a.id]; putFrame(U, i, a.frame); U.aS.value[i].set(a.w / 100, a.h / 100); U.aR.value[i].set(x / atlas.width, y / atlas.height, w / atlas.width, h / atlas.height); });
+    U.aCount.value = on.length;
+    if (!on.length) { if (U.aT.value.isCanvasTexture) { U.aT.value.dispose(); U.aT.value = EMPTY(THREE); } return; }
+    if (U.aT.value.image !== atlas) {
+      U.aT.value.dispose();
+      const t = new THREE.CanvasTexture(atlas); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; t.flipY = false; t.anisotropy = 4; U.aT.value = t;
+    }
+    if (redrawn) U.aT.value.needsUpdate = true;
+  }
   setColor(color);
-  return { mesh, material: mat, geometry: geo, setColor, setPrint, bounds: geo.boundingBox,
-    dispose() { geo.dispose(); mat.dispose(); U.knitT.value.dispose(); } };
+  return { mesh, material: mat, geometry: geo, setColor, setPrint, setAreas, bounds: geo.boundingBox,
+    dispose() { geo.dispose(); mat.dispose(); gm.dispose(); for (const t of [gm.normalMap, U.knitT.value, U.aoT.value, U.aT?.value, U.pF?.value, U.pB?.value]) t?.dispose(); } };
 }

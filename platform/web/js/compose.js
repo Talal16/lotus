@@ -1,9 +1,6 @@
-// Draws the layers of one side (designs, text, photos) onto a canvas in print-area units (cm).
+// Draws the layers of one print area (designs, text, photos) onto a canvas in that area's own units (cm).
 // The same drawing feeds the 2D mockup, the 3D texture, cart thumbnails and the 300 DPI print file.
-import { PRINT_AREA } from '/shared/pricing.js';
-
-/** The print area sits this many metres below the model's print centre (per fit), so a full print clears the collar. */
-export const AREA_DY = { regular: 0.04, oversize: 0.05, slim: 0.04, crop: 0.02, longsleeve: 0.04, polo: 0.06, hoodie: 0.07, kids: 0.04 };
+import { areaOf } from '/shared/areas.js';
 
 export const FONTS = {
   lalezar: { css: (px) => `${px}px Lalezar`, label: 'لالزار' },
@@ -20,7 +17,11 @@ export function loadImg(src) {
   let e = cache.get(src);
   if (!e) {
     const img = new Image(); img.decoding = 'async';
-    e = { img, ok: false, p: new Promise((res, rej) => { img.onload = () => { e.ok = true; res(img); }; img.onerror = rej; }) };
+    e = { img, ok: false, p: new Promise((res, rej) => {
+      img.onload = () => { e.ok = true; res(img); };
+      img.onerror = () => { if (cache.get(src) === e) cache.delete(src); rej(new Error('image failed: ' + src)); };   // a later draw may try again
+    }) };
+    e.p.catch(() => {});
     img.src = src; cache.set(src, e);
   }
   return e;
@@ -64,20 +65,60 @@ export function drawLayers(g, layers, ppcm, cx, cy, onMissing) {
   }
 }
 
-/** One side's print as its own canvas (print-area size at ppcm). */
-export function sideCanvas(layers, ppcm = 20, onMissing) {
-  const c = document.createElement('canvas');
-  c.width = Math.round(PRINT_AREA.w * ppcm); c.height = Math.round(PRINT_AREA.h * ppcm);
-  const g = c.getContext('2d');
-  g.save(); g.beginPath(); g.rect(0, 0, c.width, c.height); g.clip();
-  drawLayers(g, layers, ppcm, c.width / 2, c.height / 2, onMissing);
+/** Draw one area's layers into a rectangle of a canvas (px), clipped to the area: nothing prints outside it. */
+export function drawArea(g, layers, areaId, ppcm, x, y, onMissing) {
+  const { w, h } = areaOf(areaId);
+  g.save(); g.beginPath(); g.rect(x, y, w * ppcm, h * ppcm); g.clip();
+  drawLayers(g, layers, ppcm, x + (w * ppcm) / 2, y + (h * ppcm) / 2, onMissing);
   g.restore();
+}
+
+/** One area's print as its own canvas (area size at ppcm). */
+export function sideCanvas(layers, ppcm = 20, onMissing, areaId = 'front') {
+  const a = areaOf(areaId), c = document.createElement('canvas');
+  c.width = Math.round(a.w * ppcm); c.height = Math.round(a.h * ppcm);
+  drawArea(c.getContext('2d'), layers, areaId, ppcm, 0, 0, onMissing);
   return c;
 }
 
-/** 300 DPI print file (PNG, transparent) for one side. */
-export async function printFile(layers) {
-  await preload(layers); await ensureFonts();
-  const c = sideCanvas(layers, 300 / 2.54);
-  return new Promise((res) => c.toBlob(res, 'image/png'));
+/** Changes whenever the drawing of these layers would: their contents, and which images and fonts have arrived. */
+export const layersKey = (layers) => layers.map((l) => {
+  const src = l.kind === 'text' ? null : layerSrc(l);
+  return [l.kind, src || l.text, l.x, l.y, l.w, l.ar, l.rot || 0, l.font, l.color, src ? loadImg(src).ok : document.fonts.check(FONTS[l.font].css(40), l.text)].join('\u0001');
+}).join('\u0002');
+
+const kept = new Map();
+/** Like sideCanvas, but one canvas per area is kept and only redrawn when its layers change, so dragging a layer redraws one area. */
+export function areaCanvas(layers, areaId, ppcm, onMissing) {
+  const a = areaOf(areaId), key = ppcm + '\u0002' + layersKey(layers);
+  let e = kept.get(areaId);
+  if (e?.key === key) {
+    // still waiting for images: this caller wants to know too
+    if (onMissing) for (const l of layers) if (l.kind !== 'text') { const i = loadImg(layerSrc(l)); if (!i.ok) i.p.then(onMissing, () => {}); }
+    return e.c;
+  }
+  if (!e) kept.set(areaId, (e = { c: document.createElement('canvas') }));
+  const w = Math.round(a.w * ppcm), h = Math.round(a.h * ppcm), g = e.c.getContext('2d');
+  if (e.c.width !== w || e.c.height !== h) { e.c.width = w; e.c.height = h; } else g.clearRect(0, 0, w, h);
+  drawArea(g, layers, areaId, ppcm, 0, 0, onMissing); e.key = key;
+  return e.c;
+}
+
+const DPI = 300;
+/** 300 DPI print file (PNG, transparent) for one area, at that area's true size. Fails rather than printing with a picture missing. */
+export async function printFile(layers, areaId = 'front') {
+  await Promise.all([ensureFonts(), ...layers.map(layerSrc).filter(Boolean).map((s) => loadImg(s).p)]);
+  const c = sideCanvas(layers, DPI / 2.54, null, areaId);
+  const png = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('print file too large for this device'))), 'image/png'));
+  c.width = c.height = 0;   // 60 MB on a full print: give it back now
+  return withDpi(png);
+}
+
+/** Canvas PNGs carry no size; the pHYs chunk (pixels per metre) makes print software open the file at its true cm. */
+async function withDpi(blob) {
+  const chunk = new Uint8Array(21), v = new DataView(chunk.buffer), ppm = Math.round(DPI / 0.0254);
+  v.setUint32(0, 9); chunk.set([112, 72, 89, 115], 4); v.setUint32(8, ppm); v.setUint32(12, ppm); chunk[16] = 1;
+  let crc = -1; for (let i = 4; i < 17; i++) { crc ^= chunk[i]; for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0); }
+  v.setUint32(17, ~crc >>> 0);
+  return new Blob([blob.slice(0, 33), chunk, blob.slice(33)], { type: 'image/png' });   // 33 = signature + IHDR
 }

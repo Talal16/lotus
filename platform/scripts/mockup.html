@@ -6,52 +6,70 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createGarment, PRINT_CENTRE } from '/garment.js';
-const W = 800, H = 960;
+import { createGarment, AREA_GLSL, areaUniforms, putFrame } from '/garment.js';
+import { FRAMES, STAGE, VIEW_CAMS, viewBasis } from '/shared/frames.js';
+import { AREAS } from '/shared/areas.js';
+const { W, H, ppm, y: cy } = STAGE, HALF = 2;   // masks are kept at half size: their edges are soft anyway
 const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-R.setPixelRatio(1); R.setSize(W, H); R.toneMapping = THREE.AgXToneMapping; R.toneMappingExposure = 1.15; R.outputColorSpace = THREE.SRGBColorSpace;
-R.setClearColor(0x000000, 0);
-document.body.append(R.domElement);
-const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(R);
-scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .9;
-const key = new THREE.DirectionalLight(0xfff4e6, 1.6); key.position.set(1.5, 2.6, 2.2); scene.add(key);
-const rim = new THREE.DirectionalLight(0xffffff, 1.1); rim.position.set(-2, 2, -2.5); scene.add(rim);
-window.render = async (fit, frame) => {
-  const g = await createGarment(THREE, GLTFLoader, `/models/${fit}.glb`, { fit, color: '#ffffff', meshopt: MeshoptDecoder });
+R.setPixelRatio(1); R.setSize(W, H); R.toneMappingExposure = 1.15; R.outputColorSpace = THREE.SRGBColorSpace; R.setClearColor(0x000000, 0);
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .9;
+const key = new THREE.DirectionalLight(0xfff4e6, 1.6), rim = new THREE.DirectionalLight(0xffffff, 1.1); scene.add(key, rim);
+const cam = new THREE.OrthographicCamera(-W / 2 / ppm, W / 2 / ppm, H / 2 / ppm, -H / 2 / ppm, .1, 20);
+
+// data pass: r = how much ink of area `aI` the fabric takes, g = inside the area's rectangle, b = how squarely the fabric faces the viewer
+const data = new THREE.ShaderMaterial({
+  side: THREE.DoubleSide, uniforms: { ...areaUniforms(THREE), size: { value: new THREE.Vector2() }, eye: { value: new THREE.Vector3() } },
+  vertexShader: 'varying vec3 p,n;void main(){p=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec3 p,n;uniform vec2 size;uniform vec3 eye;${AREA_GLSL}
+void main(){vec3 m=normalize(n),q=areaAt(0,p,m);float f=gl_FrontFacing?1.:0.;vec2 s=abs(q.xy)*2./size;
+gl_FragColor=vec4(q.z*f,s.x<1.&&s.y<1.?1.:0.,max(0.,dot(m,eye)),1.);}`,
+});
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const shot = () => { R.render(scene, cam); const x = canvas(W, H).getContext('2d', { willReadFrequently: true }); x.drawImage(R.domElement, 0, 0); return x.getImageData(0, 0, W, H).data; };
+const webp = (c) => c.toDataURL('image/webp', .9);
+const bounds = (hit) => { let x0 = W, y0 = H, x1 = -1, y1 = -1, n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (hit((y * W + x) * 4)) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { n, box: [x0, y0, x1 + 1, y1 + 1] }; };
+
+window.render = async (model) => {
+  const g = await createGarment(THREE, GLTFLoader, `/models/${model}.glb`, { fit: model, color: '#ffffff', meshopt: MeshoptDecoder });
   scene.add(g.mesh);
-  const bb = g.bounds;
-  if (!frame) { scene.remove(g.mesh); g.dispose(); return { min: bb.min.toArray(), max: bb.max.toArray() }; }
-  const { half, cy } = frame, hh = half * H / W;
-  const cam = new THREE.OrthographicCamera(-half, half, hh, -hh, .1, 20);
   const out = {};
-  for (const side of ['front', 'back']) {
-    cam.position.set(0, cy, side === 'front' ? 5 : -5); cam.lookAt(0, cy, 0);
-    // light follows the viewer so the back is lit like the front
-    key.position.set(side === 'front' ? 1.5 : -1.5, 2.6, side === 'front' ? 2.2 : -2.2); rim.position.set(side === 'front' ? -2 : 2, 2, side === 'front' ? -2.5 : 2.5);
-    R.render(scene, cam);
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d'); x.drawImage(R.domElement, 0, 0);
-    const im = x.getImageData(0, 0, W, H), d = im.data;
-    const Ls = [];
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 250) Ls.push((d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114) / 255);
-    Ls.sort((a, b) => a - b);
-    const m = Ls[Math.floor(Ls.length * .7)];
-    const sh = x.createImageData(W, H), li = x.createImageData(W, H);
-    for (let i = 0; i < d.length; i += 4) {
-      const L = (d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114) / 255 / (d[i + 3] / 255 || 1);
-      const s = Math.pow(Math.min(1, L / m), 1.35), hl = Math.max(0, Math.min(1, (L / m - 1) * 1.6));
-      sh.data[i] = sh.data[i + 1] = sh.data[i + 2] = Math.round(s * 255); sh.data[i + 3] = d[i + 3];
-      li.data[i] = li.data[i + 1] = li.data[i + 2] = Math.round(hl * 255); li.data[i + 3] = 255;
+  for (const view of Object.keys(VIEW_CAMS)) {
+    const { dir } = viewBasis(view), az = (VIEW_CAMS[view][0] * Math.PI) / 180, T = new THREE.Vector3(0, cy, 0), Y = new THREE.Vector3(0, 1, 0);
+    cam.position.fromArray(dir).multiplyScalar(5).add(T); cam.lookAt(T);
+    key.position.set(1.5, 2.6, 2.2).applyAxisAngle(Y, az); rim.position.set(-2, 2, -2.5).applyAxisAngle(Y, az);   // the light follows the viewer
+    g.mesh.material = g.material; R.toneMapping = THREE.AgXToneMapping;
+    const d = shot();
+    // masks
+    g.mesh.material = data; R.toneMapping = THREE.NoToneMapping; data.uniforms.eye.value.fromArray(dir);
+    const tiles = []; let face;
+    for (const a of AREAS) {
+      putFrame(data.uniforms, 0, FRAMES[model][a.id]); data.uniforms.size.value.set(a.w / 100, a.h / 100);
+      const m = shot(); face = m;
+      const { n, box } = bounds((i) => m[i] > 40 && m[i + 1] > 127);
+      if (n < a.w * a.h * (ppm / 100) ** 2 * .15) continue;   // only a sliver shows in this picture
+      const pad = 8, x = Math.max(0, box[0] - pad) & ~1, y = Math.max(0, box[1] - pad) & ~1, w = Math.ceil((Math.min(W, box[2] + pad) - x) / 2) * 2, h = Math.ceil((Math.min(H, box[3] + pad) - y) / 2) * 2;
+      const c = canvas(w, h), k = c.getContext('2d'), im = k.createImageData(w, h);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = (j * w + i) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = 255; im.data[o + 3] = m[((y + j) * W + x + i) * 4]; }
+      k.putImageData(im, 0, 0); tiles.push({ id: a.id, c, box: [x, y, w, h] });
     }
-    let x0 = W, y0 = H, x1 = 0, y1 = 0;
-    for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) if (d[(y * W + xx) * 4 + 3] > 8) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    const enc = (img) => { const k = document.createElement('canvas'); k.width = W; k.height = H; k.getContext('2d').putImageData(img, 0, 0); return k.toDataURL('image/webp', .9); };
-    const [fy, by] = PRINT_CENTRE[fit];
-    out[side] = { shade: enc(sh), light: enc(li), centre_y: side === 'front' ? fy : by, bbox: [x0, y0, x1 + 1, y1 + 1] };
+    const atlas = canvas(Math.max(...tiles.map((t) => t.box[2])) / HALF, tiles.reduce((s, t) => s + t.box[3] / HALF + 1, 0)), ax = atlas.getContext('2d'), masks = {};
+    let ty = 0; for (const t of tiles) { const w = t.box[2] / HALF, h = t.box[3] / HALF; ax.drawImage(t.c, 0, ty, w, h); masks[t.id] = [...t.box, 0, ty, w, h]; ty += h + 1; }
+    // shading, normalised so that the garment's own colour shows where it is evenly lit
+    const lum = (i) => (d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114) / 255, Ls = [];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 250) Ls.push(lum(i));
+    Ls.sort((a, b) => a - b);
+    const mid = Ls[Math.floor(Ls.length * .7)], sc = canvas(W, H), lc = canvas(W, H), sx = sc.getContext('2d'), lx = lc.getContext('2d'), sh = sx.createImageData(W, H), li = lx.createImageData(W, H);
+    for (let i = 0; i < d.length; i += 4) {
+      const L = lum(i) / mid, f = Math.min(1, face[i + 2] / 255 / .5), edge = .84 + .16 * f * (2 - f);   // turning away at the outline: gives a white shirt its shape
+      sh.data[i] = sh.data[i + 1] = sh.data[i + 2] = Math.round(Math.pow(Math.min(1, L), 1.35) * edge * 255); sh.data[i + 3] = d[i + 3];
+      li.data[i] = li.data[i + 1] = li.data[i + 2] = Math.round(Math.max(0, Math.min(1, (L - 1) * 1.6)) * 255); li.data[i + 3] = 255;
+    }
+    sx.putImageData(sh, 0, 0); lx.putImageData(li, 0, 0);
+    out[view] = { bbox: bounds((i) => d[i + 3] > 8).box, masks, files: { shade: webp(sc), light: webp(lc), mask: webp(atlas) } };
   }
   scene.remove(g.mesh); g.dispose();
-  return { ...out, ppm: W / (2 * half), top: cy + hh, half, W, H };
+  return out;
 };
-window.__dbg = { THREE, R, scene, createGarment, GLTFLoader, MeshoptDecoder };
 window.ready = true;
 </script>
