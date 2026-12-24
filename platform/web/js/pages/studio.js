@@ -1,387 +1,231 @@
-// The studio: pick designs / write text / upload a photo, place them on the front and back,
-// choose fit, colour, fabric and size, preview in 2D (default) or 3D, then add to cart.
-import { get, post, put, api } from '../api.js';
+// The studio, on one screen: garment pictures, area picker, symbol slider, colour / model, add to cart.
+import { get } from '../api.js';
 import { store, fitOf, colorOf, fabricOf, pricingCatalog } from '../store.js';
 import { t } from '../i18n.js';
-import { $, esc, nm, egp, toast, debounce, lang } from '../util.js';
-import { rarityTag, dTitle } from '../ui.js';
-import { unitPrice, clash, PRINT_AREA, sideBox } from '/shared/pricing.js';
-import { FONTS, ensureFonts, textAspect, preload, designSrc } from '../compose.js';
-import { loadMock, paint, areaRect } from '../render2d.js';
+import { $, esc, nm, egp, toast, debounce, tx } from '../util.js';
+import { icon } from '../ui.js';
+import { AREAS, VIEWS, areaOf, allLayers, fullSides, layersOf, viewOfArea } from '/shared/areas.js';
+import { unitPrice } from '/shared/pricing.js';
+import { ensureFonts, preload } from '../compose.js';
+import { loadMock, areaTransform } from '../render2d.js';
+import { D, cleanConfig, safeSides, hydrate, designLayer, hardToSee, isDark, maxW, place } from '../studio/config.js';
+import { createStage } from '../studio/stage.js';
+import { createSlider } from '../studio/slider.js';
+import { colorPanel, fitPanel, morePanel, textPanel, cartPanel, share } from '../studio/panels.js';
 import { go } from '../app.js';
 
-const INKS = ['#141210', '#ffffff', '#c79e42', '#d64933', '#1c2a48', '#2e7d4f', '#ff7aa2', '#6ec6ee', '#f2b33d', '#9b7bff'];
-const D = new Map();   // design id → {aspect, palette, price_add, title_ar, title_en, best_on}
-const r2 = (n) => Math.round(n * 100) / 100;
-
-export function cleanConfig(S) {
-  const L = (l) => {
-    const o = { kind: l.kind, x: r2(l.x), y: r2(l.y), w: r2(l.w), ar: Math.round(l.ar * 10000) / 10000, rot: Math.round(l.rot || 0) };
-    if (l.kind === 'text') Object.assign(o, { text: l.text, font: l.font, color: l.color });
-    else o.ref = l.ref;
-    if (l.kind === 'image') o.url = l.url;
-    return o;
-  };
-  return { fit: S.fit, color: S.color, fabric: S.fabric, sides: { front: { layers: S.sides.front.layers.map(L) }, back: { layers: S.sides.back.layers.map(L) } } };
-}
-async function hydrate(config) {
-  const ids = [...config.sides.front.layers, ...config.sides.back.layers].filter((l) => l.kind === 'design' && !D.has(l.ref)).map((l) => l.ref);
-  if (ids.length) (await get('/designs?limit=60&ids=' + [...new Set(ids)].join(','))).items.forEach((d) => D.set(d.id, d));
-}
+// what the area picker shows; sleeves and sleeve edges each cover a left and a right area
+const TABS = [['front', 'الأمام', 'Front', ['front']], ['back', 'الضهر', 'Back', ['back']], ['sleeve', 'الأكمام', 'Sleeves', ['sleeve_l', 'sleeve_r']], ['cuff', 'طرف الكم', 'Edges', ['cuff_l', 'cuff_r']], ['collar', 'الياقة', 'Collar', ['collar']]];
 
 export default async function studio(el, { query }) {
   const c = store.catalog;
-  let S = { fit: 'regular', color: 'white', fabric: 'cotton', size: 'M', qty: 1, side: 'front', view: store.prefs.view || '2d', sel: -1, editing: null, savedId: null, savedName: '', sides: { front: { layers: [] }, back: { layers: [] } } };
-  const adopt = (cfg, extra = {}) => { S = { ...S, ...extra, fit: cfg.fit, color: cfg.color, fabric: cfg.fabric, sides: structuredClone(cfg.sides), sel: -1 }; };
-
-  // ---- starting point
-  if (query.has('edit') && store.cart[+query.get('edit')]) { const it = store.cart[+query.get('edit')]; await hydrate(it.config); adopt(it.config, { size: it.size, qty: it.qty, editing: +query.get('edit') }); }
-  else if (query.has('saved') && store.user) { const s = (await get('/me/designs')).find((d) => d.id === +query.get('saved')); if (s) { await hydrate(s.config); adopt(s.config, { savedId: s.id, savedName: s.name }); } }
-  else if (store.draft && !query.has('design') && !query.has('dep') && !query.has('new')) { try { await hydrate(store.draft.config); adopt(store.draft.config, { size: store.draft.size || 'M' }); } catch {} }
-  if (query.has('dep')) { const dep = query.get('dep'), f = c.fits.find((x) => x.departments.includes(dep)); if (f) S.fit = f.id; if (dep === 'kids') S.size = '8-9Y'; }
-  if (query.has('design')) {
-    const d = await get('/designs/' + (+query.get('design'))).catch(() => null);
-    if (d) {
-      D.set(d.id, d);
-      S.sides = { front: { layers: [] }, back: { layers: [] } };
-      S.sides.front.layers.push(newDesignLayer(d, 'front'));
-      S.color = d.best_on === 'dark' ? 'black' : d.best_on === 'light' ? 'white' : S.color;
-      S.sel = 0;
-    }
+  const S = { fit: 'regular', color: 'white', colorSet: false, fabric: 'cotton', size: 'M', qty: 1, area: 'front', sel: -1, edit: false, editing: null, savedId: null, savedName: '', sides: fullSides() };
+  function adopt(cfg, extra = {}) {
+    Object.assign(S, { colorSet: true, sel: -1, savedId: null, savedName: '' }, extra, { fit: cfg.fit, color: cfg.color, fabric: cfg.fabric, sides: safeSides(cfg.sides), size: extra.size || S.size });
+    valid();
   }
-  if (!fitOf(S.fit)) S.fit = c.fits[0].id;
-  if (!colorOf(S.color)) S.color = c.colors[0].id;
-  fixFabric(); fixSize();
-
-  function newDesignLayer(d, side) {
-    const w = Math.min(side === 'front' ? 24 : 26, 30 / Math.max(0.3, d.aspect));
-    return { kind: 'design', ref: d.id, x: 0, y: side === 'front' ? -5 : -3, w, ar: d.aspect, rot: 0 };
-  }
-  function fixFabric() { const ok = (f) => !f.fits || f.fits.includes(S.fit); if (!ok(fabricOf(S.fabric) || {})) S.fabric = c.fabrics.find(ok).id; }
-  function fixSize() { const kind = S.fit === 'kids' ? 'kids' : 'adult'; if (!c.sizes.some((s) => s.id === S.size && s.kind === kind)) S.size = kind === 'kids' ? '8-9Y' : 'M'; }
-  const layers = () => S.sides[S.side].layers;
-  const selL = () => layers()[S.sel];
-
-  // ---- layout
-  el.innerHTML = `<div class="studio" data-mt="lib">
-    <div class="mobile-tabs"><button class="chip" data-mt="lib" aria-pressed="true">${esc(t('tab_lib'))} / ${esc(t('tab_text'))}</button><button class="chip" data-mt="opt" aria-pressed="false">${esc(t('fit'))} / ${esc(t('color'))} / ${esc(t('size'))}</button></div>
-    <section class="panel left" aria-label="مكتبة">
-      <div class="tabs" role="tablist">${['lib', 'text', 'img', 'mine'].map((k, i) => `<button role="tab" data-tab="${k}" aria-selected="${!i}">${esc(t('tab_' + k))}</button>`).join('')}</div>
-      <div class="body" id="tabBody"></div>
-    </section>
-    <section class="stage" aria-label="المعاينة">
-      <div class="bar">
-        <div class="seg" id="sides">${['front', 'back'].map((s) => `<button data-side="${s}">${esc(t(s))}</button>`).join('')}</div>
-        <div class="tools" id="ltools" hidden>
-          <button class="btn sm" data-act="smaller" aria-label="${esc(t('smaller'))}">−</button><button class="btn sm" data-act="bigger" aria-label="${esc(t('bigger'))}">+</button>
-          <button class="btn sm" data-act="rot" aria-label="لف">⟳</button><button class="btn sm" data-act="center">${esc(t('center'))}</button>
-          <button class="btn sm" data-act="dup">${esc(t('dup'))}</button><button class="btn sm danger" data-act="del">${esc(t('del'))}</button>
-        </div>
-        <div class="seg" id="views"><button data-view="2d">2D</button><button data-view="3d">3D</button></div>
-      </div>
-      <div class="view" id="view">
-        <canvas id="c2" aria-label="معاينة 2D"></canvas><canvas id="ov" tabindex="0" aria-label="منطقة التعديل: اسحب التصميم"></canvas>
-        <canvas id="c3" hidden aria-label="معاينة 3D"></canvas><div class="loading" id="loading" hidden>…</div>
-      </div>
-      <div class="hint" id="hint"></div>
-    </section>
-    <section class="panel right" aria-label="الخيارات">
-      <div class="body" id="opts"></div>
-      <div class="buybar">
-        <div class="qty"><button data-q="-1" aria-label="أقل">−</button><span id="qty">1</span><button data-q="1" aria-label="أكتر">+</button></div>
-        <div style="flex:1"><div class="price" id="price">—</div><small class="mute" id="priceNote"></small></div>
-      </div>
-      <div class="row" style="padding:0 12px 12px"><button class="btn gold" id="add" style="flex:1"></button><button class="btn" id="save">${esc(t('save'))}</button></div>
-    </section>
-  </div>`;
-  const view = $('#view', el), c2 = $('#c2', el), ov = $('#ov', el), c3 = $('#c3', el);
-  let mock = null, map = null, three = null, alive = true;
-
-  // ---------------- left panel tabs
-  const tabs = {
-    async lib(body) {
-      const st = { cat: '', q: '', page: 1 };
-      body.innerHTML = `<input class="in" type="search" id="lq" placeholder="${esc(t('search'))}" style="margin-bottom:8px">
-        <div class="chips scroll" id="lcats" style="margin-bottom:8px"><button class="chip" data-c="" aria-pressed="true">${esc(t('all'))}</button>${c.categories.flatMap((g) => g.children).map((k) => `<button class="chip" data-c="${k.slug}" aria-pressed="false">${esc(nm(k))}</button>`).join('')}</div>
-        <div class="pgrid" id="lgrid"></div><div style="text-align:center;margin-top:10px"><button class="btn sm" id="lmore" hidden>${esc(t('more'))}</button></div>`;
-      const grid = $('#lgrid', body), more = $('#lmore', body);
-      const load = async (reset) => {
-        if (reset) { st.page = 1; grid.innerHTML = ''; }
-        const qs = new URLSearchParams({ limit: 30, page: st.page }); if (st.cat) qs.set('cat', st.cat); if (st.q) qs.set('q', st.q);
-        const r = await get('/designs?' + qs);
-        r.items.forEach((d) => D.set(d.id, d));
-        grid.insertAdjacentHTML('beforeend', r.items.map((d) => `<button type="button" class="${d.best_on === 'dark' ? 'dark' : ''}" data-d="${d.id}" title="${esc(dTitle(d))}"><img loading="lazy" src="${designSrc(d.id)}" alt="${esc(dTitle(d))}">${rarityTag(d.rarity)}</button>`).join('') || (reset ? `<div class="empty" style="grid-column:1/-1">${esc(t('none'))}</div>` : ''));
-        more.hidden = st.page >= r.pages;
-      };
-      $('#lq', body).addEventListener('input', debounce((e) => { st.q = e.target.value.trim(); load(true); }, 300));
-      $('#lcats', body).onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; st.cat = b.dataset.c; body.querySelectorAll('[data-c]').forEach((x) => x.setAttribute('aria-pressed', x === b)); load(true); };
-      more.onclick = () => { st.page++; load(false); };
-      grid.onclick = (e) => { const b = e.target.closest('[data-d]'); if (b) useDesign(D.get(+b.dataset.d)); };
-      await load(true);
-    },
-    text(body) {
-      const l = selL()?.kind === 'text' ? selL() : null;
-      const st = { text: l?.text || '', font: l?.font || 'lalezar', color: l?.color || (isDark() ? '#ffffff' : '#141210') };
-      body.innerHTML = `<label class="f">${esc(t('your_text'))}<input class="in" id="tt" maxlength="40" value="${esc(st.text)}" placeholder="اكتب اسمك أو جملة"></label>
-        <div class="opt" style="margin-top:10px"><b>الخط</b><div class="pick">${Object.entries(FONTS).map(([k, f]) => `<button type="button" data-font="${k}" aria-pressed="${st.font === k}" style="font:${f.css(20)}">${esc(st.text || 'تي بوكس')}<small style="font-family:var(--font)">${f.label}</small></button>`).join('')}</div></div>
-        <div class="opt"><b>${esc(t('color'))}</b><div class="swatches">${INKS.map((h) => `<button type="button" class="sw" data-ink="${h}" style="background:${h}" aria-pressed="${st.color === h}" aria-label="${h}"></button>`).join('')}</div></div>
-        <button class="btn gold" id="tadd" style="width:100%">${esc(l ? t('edit') : t('add_text'))}</button>`;
-      const apply = (live) => {
-        if (!st.text.trim()) return;
-        const cur = selL()?.kind === 'text' ? selL() : null;
-        const ar = textAspect(st.text.trim(), st.font);
-        if (cur) { const area = cur.w * cur.ar; Object.assign(cur, { text: st.text.trim(), font: st.font, color: st.color, ar }); if (live) cur.w = Math.min(28, Math.sqrt(area / ar)); changed(); }
-        else if (!live) { layers().push({ kind: 'text', text: st.text.trim(), font: st.font, color: st.color, x: 0, y: S.side === 'front' ? -4 : -6, w: Math.min(24, 8 / ar), ar, rot: 0 }); S.sel = layers().length - 1; changed(); renderTab('text'); }
-      };
-      $('#tt', body).addEventListener('input', (e) => { st.text = e.target.value; body.querySelectorAll('[data-font]').forEach((b) => (b.firstChild.textContent = st.text || 'تي بوكس')); apply(true); });
-      body.onclick = (e) => {
-        const f = e.target.closest('[data-font]'), k = e.target.closest('[data-ink]');
-        if (f) { st.font = f.dataset.font; body.querySelectorAll('[data-font]').forEach((x) => x.setAttribute('aria-pressed', x === f)); apply(true); }
-        if (k) { st.color = k.dataset.ink; body.querySelectorAll('[data-ink]').forEach((x) => x.setAttribute('aria-pressed', x === k)); apply(true); }
-        if (e.target.id === 'tadd') { if (selL()?.kind === 'text') { S.sel = -1; renderTab('text'); } else apply(false); }
-      };
-    },
-    img(body) {
-      const mine = JSON.parse(sessionStorage.getItem('tbox-uploads') || '[]');
-      body.innerHTML = `<label class="btn gold" style="width:100%;cursor:pointer">${esc(t('upload'))}<input type="file" accept="image/png,image/jpeg,image/webp" hidden id="up"></label>
-        <p class="mute" style="font-size:12px">${esc(t('upload_note'))}</p><div class="notice" id="upmsg" hidden></div>
-        <div class="pgrid" style="margin-top:10px">${mine.map((u) => `<button type="button" data-up='${esc(JSON.stringify(u))}'><img src="${esc(u.url)}" alt=""></button>`).join('')}</div>`;
-      $('#up', body).onchange = async (e) => {
-        const f = e.target.files[0]; if (!f) return;
-        const msg = $('#upmsg', body); msg.hidden = false; msg.className = 'notice'; msg.textContent = 'بنرفع الصورة…';
-        if (f.size > 12e6) { msg.className = 'notice bad'; msg.textContent = 'الصورة أكبر من ١٢ ميجا'; return; }
-        try {
-          const u = await api('/uploads', { method: 'POST', raw: f });
-          sessionStorage.setItem('tbox-uploads', JSON.stringify([u, ...mine].slice(0, 12)));
-          addImage(u); renderTab('img');
-        } catch (er) { msg.className = 'notice bad'; msg.textContent = er.message; }
-      };
-      body.querySelector('.pgrid').onclick = (e) => { const b = e.target.closest('[data-up]'); if (b) addImage(JSON.parse(b.dataset.up)); };
-    },
-    async mine(body) {
-      if (!store.user) { body.innerHTML = `<div class="empty">سجّل دخولك علشان تحفظ تصاميمك<br><br><a class="btn" href="#/account?next=studio">${esc(t('login'))}</a></div>`; return; }
-      const list = await get('/me/designs');
-      body.innerHTML = list.length ? `<div class="layers">${list.map((d) => `<button class="layer" type="button" data-saved="${d.id}"><span class="nm">${esc(d.name)}</span><small class="mute">${esc(fitOf(d.config.fit) ? nm(fitOf(d.config.fit)) : '')}</small></button>`).join('')}</div>` : `<div class="empty">لسه مفيش تصاميم محفوظة</div>`;
-      body.onclick = async (e) => { const b = e.target.closest('[data-saved]'); if (!b) return; const s = list.find((x) => x.id === +b.dataset.saved); await hydrate(s.config); adopt(s.config, { savedId: s.id, savedName: s.name }); fixFabric(); fixSize(); await fitChanged(); };
-    },
-  };
-  let tab = 'lib';
-  function renderTab(k = tab) { tab = k; el.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === k)); tabs[k]($('#tabBody', el)); }
-  el.querySelector('.tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) renderTab(b.dataset.tab); };
-  el.querySelector('.mobile-tabs').onclick = (e) => { const b = e.target.closest('[data-mt]'); if (!b) return; el.querySelector('.studio').dataset.mt = b.dataset.mt; el.querySelectorAll('.mobile-tabs [data-mt]').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
-
-  function useDesign(d) {
-    const cur = selL();
-    if (cur?.kind === 'design') { const area = cur.w * cur.w * cur.ar; Object.assign(cur, { ref: d.id, ar: d.aspect, w: Math.min(30, Math.sqrt(area / d.aspect)) }); }
-    else { layers().push(newDesignLayer(d, S.side)); S.sel = layers().length - 1; }
-    if (layers().length === 1 && S.side === 'front' && d.best_on !== 'any' && (d.best_on === 'dark') !== isDark()) S.color = d.best_on === 'dark' ? 'black' : 'white';
-    changed(true);
-  }
-  function addImage(u) { layers().push({ kind: 'image', ref: u.id, url: u.url, x: 0, y: -3, w: 20, ar: u.height / u.width, rot: 0, px: u.width }); S.sel = layers().length - 1; changed(true); }
-  const isDark = () => { const hx = colorOf(S.color).hex, n = parseInt(hx.slice(1), 16); return ((n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) < 140; };
-
-  // ---------------- right panel
-  function renderOpts() {
-    const fit = fitOf(S.fit), kind = S.fit === 'kids' ? 'kids' : 'adult', L = layers();
-    const pal = L.flatMap((l) => (l.kind === 'design' ? D.get(l.ref)?.palette || [] : l.kind === 'text' ? [l.color] : []));
-    const cl = pal.length ? clash(pal, colorOf(S.color).hex) : { warn: false };
-    const dpiWarn = L.some((l) => l.kind === 'image' && l.px && l.px / (l.w / 2.54) < 120);
-    $('#opts', el).innerHTML = `
-      <div class="opt"><b>${esc(t('layers'))} — ${esc(t(S.side))}</b>${L.length ? `<div class="layers">${L.map((l, i) => `<div class="layer" data-li="${i}" aria-current="${i === S.sel}"><span class="th">${l.kind === 'text' ? `<b style="font:${FONTS[l.font].css(14)};color:${l.color}">ت</b>` : `<img src="${l.kind === 'design' ? designSrc(l.ref) : esc(l.url)}" alt="">`}</span><span class="nm">${esc(l.kind === 'text' ? l.text : l.kind === 'design' ? dTitle(D.get(l.ref) || { title_ar: 'تصميم', title_en: 'Design' }) : 'صورتك')}</span><button class="btn sm ghost" data-ldel="${i}" aria-label="${esc(t('del'))}">✕</button></div>`).join('')}</div>` : `<div class="notice">${esc(t('empty_side'))}</div>`}</div>
-      ${cl.warn ? `<div class="notice warn" style="margin-bottom:12px">⚠️ ${esc(t('clash'))}</div>` : ''}
-      ${dpiWarn ? `<div class="notice warn" style="margin-bottom:12px">⚠️ الصورة دقتها قليلة على الحجم ده وممكن تطلع مشوّشة: صغّرها شوية</div>` : ''}
-      <div class="opt"><b>${esc(t('fit'))}</b><div class="pick">${c.fits.map((f) => `<button type="button" data-fit="${f.id}" aria-pressed="${f.id === S.fit}">${esc(nm(f))}<small>${egp(f.base_price)}</small></button>`).join('')}</div></div>
-      <div class="opt"><b>${esc(t('color'))}: ${esc(nm(colorOf(S.color)))}</b><div class="swatches">${c.colors.map((k) => `<button type="button" class="sw" data-col="${k.id}" style="background:${k.hex}" aria-pressed="${k.id === S.color}" aria-label="${esc(nm(k))}" title="${esc(nm(k))}"></button>`).join('')}</div></div>
-      <div class="opt"><b>${esc(t('fabric'))}</b><div class="pick">${c.fabrics.filter((f) => !f.fits || f.fits.includes(S.fit)).map((f) => `<button type="button" data-fab="${f.id}" aria-pressed="${f.id === S.fabric}">${esc(nm(f))}<small>${esc(f.note_ar || '')}${f.price_add ? ' · +' + egp(f.price_add) : ''}</small></button>`).join('')}</div></div>
-      <div class="opt"><b>${esc(t('size'))}</b><div class="sizes">${c.sizes.filter((s) => s.kind === kind).map((s) => `<button type="button" data-size="${s.id}" aria-pressed="${s.id === S.size}" title="صدر ${s.chest_cm} سم · طول ${s.length_cm} سم">${s.id}</button>`).join('')}</div>
-        <small class="mute">${(() => { const s = c.sizes.find((x) => x.id === S.size); return s ? `صدر ${s.chest_cm} سم · طول ${s.length_cm} سم (${esc(nm(fit))})` : ''; })()}</small></div>
-      <div class="opt"><b>تفاصيل السعر</b><div id="lines" class="sum" style="font-size:13px"></div></div>`;
-    price();
-  }
-  $('#opts', el).onclick = async (e) => {
-    const g = (a) => e.target.closest(`[${a}]`)?.getAttribute(a);
-    if (g('data-ldel') !== undefined && g('data-ldel') !== null) { layers().splice(+g('data-ldel'), 1); S.sel = -1; return changed(true); }
-    if (g('data-li') != null) { S.sel = +g('data-li'); drawOverlay(); renderOpts(); tools(); if (selL()?.kind === 'text') renderTab('text'); return; }
-    if (g('data-fit')) { S.fit = g('data-fit'); fixFabric(); fixSize(); return fitChanged(); }
-    if (g('data-col')) { S.color = g('data-col'); if (tab === 'text') renderTab('text'); return changed(true, 'color'); }
-    if (g('data-fab')) { S.fabric = g('data-fab'); return changed(true); }
-    if (g('data-size')) { S.size = g('data-size'); return changed(true); }
-  };
-  el.querySelector('.qty').onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b) return; S.qty = Math.max(1, Math.min(50, S.qty + +b.dataset.q)); $('#qty', el).textContent = S.qty; price(); };
-
-  function price() {
-    $('#qty', el).textContent = S.qty;
-    const designs = Object.fromEntries([...D.entries()].map(([id, d]) => [id, { price_add: d.price_add }]));
-    const cfg = cleanConfig(S);
-    $('#add', el).textContent = S.editing != null ? t('update_cart') : t('add_cart');
-    if (!cfg.sides.front.layers.length && !cfg.sides.back.layers.length) { $('#price', el).textContent = '—'; $('#priceNote', el).textContent = t('empty_side'); $('#add', el).disabled = true; $('#lines', el) && ($('#lines', el).innerHTML = ''); return; }
-    const p = unitPrice(pricingCatalog(designs), cfg);
-    $('#add', el).disabled = false;
-    $('#price', el).textContent = egp(p.unit * S.qty);
-    $('#priceNote', el).textContent = S.qty > 1 ? `${egp(p.unit)} للقطعة` : '';
-    const ln = $('#lines', el); if (ln) ln.innerHTML = p.lines.map((l) => `<div><span>${esc(l.label)}</span><span>${egp(l.amount)}</span></div>`).join('');
-    return p;
+  /** Fall back to something on sale when a choice is no longer offered (or does not go with the model). */
+  function valid() {
+    if (!fitOf(S.fit)) S.fit = c.fits[0].id;
+    if (!colorOf(S.color)) S.color = c.colors[0].id;
+    const ok = (f) => f && (!f.fits || f.fits.includes(S.fit)); if (!ok(fabricOf(S.fabric))) S.fabric = c.fabrics.find(ok)?.id;
+    const kind = S.fit === 'kids' ? 'kids' : 'adult', sizes = c.sizes.filter((s) => s.kind === kind); if (!sizes.some((s) => s.id === S.size)) S.size = (sizes.find((s) => s.id === 'M') || sizes[Math.floor(sizes.length / 2)]).id;
   }
 
-  // ---------------- stage
-  function tools() { $('#ltools', el).hidden = S.sel < 0 || !selL() || S.view !== '2d'; }
-  function bars() {
-    el.querySelectorAll('[data-side]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.side === S.side));
-    el.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === S.view));
-    $('#hint', el).textContent = S.view === '2d' ? t('drag_hint') : t('spin_hint');
-    c2.hidden = ov.hidden = S.view !== '2d'; c3.hidden = S.view !== '3d';
-    tools();
-  }
-  $('#sides', el).onclick = (e) => { const b = e.target.closest('[data-side]'); if (!b) return; S.side = b.dataset.side; S.sel = -1; bars(); renderOpts(); draw(); three?.face(S.side); if (tab === 'text') renderTab('text'); };
-  $('#views', el).onclick = async (e) => { const b = e.target.closest('[data-view]'); if (!b) return; S.view = b.dataset.view; store.prefs.view = S.view; store.savePrefs(); bars(); if (S.view === '3d') await ensure3d(); else draw(); };
-
-  function sizeCanvases() {
-    const r = view.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-    for (const cv of [c2, ov]) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
-  }
-  let raf = 0;
-  const draw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw2d); };
-  function draw2d() {
-    if (!mock || S.view !== '2d' || !alive) return;
-    map = paint(c2, mock, S.side, colorOf(S.color).hex, layers(), draw, { dpr: Math.min(2, devicePixelRatio || 1) });
-    const a = areaRect(mock, S.side);
-    map.A = { x: map.ox + a.x * map.k, y: map.oy + a.y * map.k, w: a.w * map.k, h: a.h * map.k, ppcm: a.ppcm * map.k };
-    drawOverlay();
-  }
-  const toPx = (l) => { const A = map.A; return { x: A.x + A.w / 2 + l.x * A.ppcm, y: A.y + A.h / 2 + l.y * A.ppcm, w: l.w * A.ppcm, h: l.w * l.ar * A.ppcm, r: ((l.rot || 0) * Math.PI) / 180 }; };
-  const handleOf = (p) => ({ x: p.x + Math.cos(p.r) * (p.w / 2) - Math.sin(p.r) * (-p.h / 2), y: p.y + Math.sin(p.r) * (p.w / 2) + Math.cos(p.r) * (-p.h / 2) });
-  let hover = false;
-  function drawOverlay() {
-    if (!map) return;
-    const g = ov.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), A = map.A;
-    g.clearRect(0, 0, ov.width, ov.height);
-    if (hover || S.sel >= 0 || drag) { g.save(); g.setLineDash([6 * dpr, 6 * dpr]); g.strokeStyle = '#c79e42aa'; g.lineWidth = 1.5 * dpr; g.strokeRect(A.x, A.y, A.w, A.h); g.restore(); }
-    const l = selL(); if (!l) return;
-    const p = toPx(l);
-    g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.strokeStyle = '#c79e42'; g.lineWidth = 2 * dpr; g.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
-    const hd = handleOf(p);
-    g.beginPath(); g.arc(hd.x, hd.y, 11 * dpr, 0, Math.PI * 2); g.fillStyle = '#c79e42'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke();
-    g.fillStyle = '#141210'; g.font = `${13 * dpr}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('⤡', hd.x, hd.y + 1);
-  }
-  const pt = (e) => { const r = ov.getBoundingClientRect(), dpr = ov.width / r.width; return { x: (e.clientX - r.left) * dpr, y: (e.clientY - r.top) * dpr }; };
-  const toCm = (p) => ({ x: (p.x - (map.A.x + map.A.w / 2)) / map.A.ppcm, y: (p.y - (map.A.y + map.A.h / 2)) / map.A.ppcm });
-  function hit(p) {
-    for (let i = layers().length - 1; i >= 0; i--) {
-      const q = toPx(layers()[i]), dx = p.x - q.x, dy = p.y - q.y, c0 = Math.cos(-q.r), s0 = Math.sin(-q.r);
-      const lx = dx * c0 - dy * s0, ly = dx * s0 + dy * c0;
-      if (Math.abs(lx) <= q.w / 2 + 6 && Math.abs(ly) <= q.h / 2 + 6) return i;
-    }
-    return -1;
-  }
-  let drag = null;
-  ov.addEventListener('pointerdown', (e) => {
-    if (!map) return;
-    const p = pt(e), dpr = ov.width / ov.getBoundingClientRect().width;
-    const l = selL();
-    if (l) { const hd = handleOf(toPx(l)); if (Math.hypot(p.x - hd.x, p.y - hd.y) < 20 * dpr) { drag = { mode: 'handle' }; ov.setPointerCapture(e.pointerId); return; } }
-    const i = hit(p);
-    if (i !== S.sel) { S.sel = i; renderOpts(); tools(); if (i >= 0 && selL().kind === 'text' && tab === 'text') renderTab('text'); }
-    if (i >= 0) { const m = toCm(p), L2 = selL(); drag = { mode: 'move', dx: m.x - L2.x, dy: m.y - L2.y }; ov.setPointerCapture(e.pointerId); }
-    drawOverlay();
-  });
-  ov.addEventListener('pointermove', (e) => {
-    if (!drag) { const h = map && hit(pt(e)) >= 0; ov.style.cursor = h ? 'move' : 'default'; return; }
-    const l = selL(); if (!l) return;
-    const m = toCm(pt(e)), hw = PRINT_AREA.w / 2, hh = PRINT_AREA.h / 2;
-    if (drag.mode === 'move') {
-      let x = m.x - drag.dx, y = m.y - drag.dy;
-      if (Math.abs(x) < 0.6) x = 0;   // snap to the centre line
-      l.x = Math.max(-hw, Math.min(hw, x)); l.y = Math.max(-hh, Math.min(hh, y));
-    } else {
-      const dx = m.x - l.x, dy = m.y - l.y, dist = Math.hypot(dx, dy);
-      l.w = Math.max(2, Math.min(40, (2 * dist) / Math.sqrt(1 + l.ar * l.ar)));
-      if (l.w * l.ar > 40) l.w = 40 / l.ar;
-      let rot = ((Math.atan2(dy, dx) - Math.atan2(-l.ar, 1)) * 180) / Math.PI;
-      rot = ((rot + 540) % 360) - 180;
-      for (const s of [0, 90, -90, 180, -180]) if (Math.abs(rot - s) < 5) rot = s;
-      l.rot = Math.round(rot);
-    }
-    draw();
-  });
-  const endDrag = () => { if (drag) { drag = null; changed(false); } };
-  ov.addEventListener('pointerup', endDrag); ov.addEventListener('pointercancel', endDrag);
-  ov.addEventListener('pointerenter', () => { hover = true; drawOverlay(); }); ov.addEventListener('pointerleave', () => { hover = false; drawOverlay(); });
-  ov.addEventListener('keydown', (e) => {
-    const l = selL(); if (!l) return;
-    const k = { ArrowLeft: [-0.5, 0], ArrowRight: [0.5, 0], ArrowUp: [0, -0.5], ArrowDown: [0, 0.5] }[e.key];
-    if (k) { l.x += k[0]; l.y += k[1]; e.preventDefault(); changed(false); }
-    if (e.key === 'Delete' || e.key === 'Backspace') { layers().splice(S.sel, 1); S.sel = -1; changed(true); }
-    if (e.key === '+' || e.key === '=') act('bigger'); if (e.key === '-') act('smaller');
-  });
-  function act(a) {
-    const l = selL(); if (!l) return;
-    if (a === 'bigger') l.w = Math.min(40 / Math.max(1, l.ar), l.w * 1.1);
-    if (a === 'smaller') l.w = Math.max(2, l.w / 1.1);
-    if (a === 'rot') l.rot = (((l.rot || 0) + 15 + 180) % 360) - 180;
-    if (a === 'center') l.x = 0;
-    if (a === 'dup') { layers().push({ ...l, x: l.x + 2, y: l.y + 2 }); S.sel = layers().length - 1; }
-    if (a === 'del') { layers().splice(S.sel, 1); S.sel = -1; }
-    changed(a === 'dup' || a === 'del');
-  }
-  $('#ltools', el).onclick = (e) => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act); };
-
-  // ---------------- 3D (loaded on demand)
-  async function ensure3d() {
-    if (!three) {
-      const ld = $('#loading', el); ld.hidden = false; ld.textContent = 'بنحمّل الـ 3D…';
+  // ---- starting point. Opening a link or another design never throws the current draft away: it moves to "my designs".
+  const draft = store.draft?.config?.sides ? store.draft : null, keep = () => (store.keepDraft() ? { label: tx('رجّع تصميمي', 'Bring mine back'), fn: () => bring(store.kept[0]) } : null);
+  let hello = null, fresh = true, stay = false;   // fresh: this visit owns the draft (false: a cart item is being edited)
+  const item = query.has('edit') ? store.cart[+query.get('edit')] : null;
+  try {
+    if (query.has('share')) {
       try {
-        const { create3d } = await import('../render3d.js');
-        three = create3d(c3, (on) => { ld.hidden = !on; ld.textContent = 'بنحمّل الموديل…'; });
-        await three.setFit(fitOf(S.fit), colorOf(S.color).hex);
-      } catch (er) {
-        console.error(er); toast('الـ 3D مش شغال على الجهاز ده، رجعنا للـ 2D');
-        S.view = '2d'; bars(); draw(); ld.hidden = true; return;
+        const s = await get('/shares/' + encodeURIComponent(query.get('share')));
+        // symbols taken off sale since the link was made can be drawn but not ordered
+        const old = new Set(s.retired_designs || []); for (const v of Object.values(s.config.sides)) v.layers = v.layers.filter((l) => l.kind !== 'design' || !old.has(l.ref));
+        await hydrate(s.config);
+        const undo = keep(); adopt(s.config, { size: s.size }); hello = [old.size ? tx('دي نسختك. فيه رمز مبقاش متاح فشيلناه.', 'This is your copy. A symbol that is no longer available was removed.') : tx('دي نسختك، عدّل فيها براحتك', 'This is your copy, change anything'), undo];
+      } catch (e) {
+        if (draft) { await hydrate(draft.config); adopt(draft.config, { size: draft.size }); }
+        stay = e.status !== 404;   // a dropped connection may work on reload
+        hello = [e.status === 404 ? tx('اللينك ده مش موجود أو اتشال. ابدأ تصميمك من هنا.', 'This link does not exist any more. Start your own design here.') : e.message];
       }
-      ld.hidden = true;
+    } else if (item) {
+      const e = store.editing?.at === item.at ? store.editing : item; await hydrate(e.config); adopt(e.config, { size: e.size, qty: e.qty, editing: item.at }); fresh = false;
+    } else if (query.has('saved') && store.user) {
+      const s = (await get('/me/designs')).find((d) => d.id === +query.get('saved')); if (s) { await hydrate(s.config); const undo = keep(); adopt(s.config, { savedId: s.id, savedName: s.name }); if (undo) hello = [s.name, undo]; }
+    } else if (query.has('design')) {
+      const d = await get('/designs/' + +query.get('design')); D.set(d.id, d); const undo = keep(); S.sides.front.layers.push({ ...designLayer(d, 'front'), auto: true });
+      if (d.best_on === 'dark') S.color = 'black'; valid(); if (undo) hello = [tx('بدأنا تصميم جديد', 'Started a new design'), undo];
+    } else if (query.has('new') || query.has('dep')) {
+      keep(); const f = c.fits.find((k) => k.departments.includes(query.get('dep'))); if (f) S.fit = f.id;
+    } else if (draft) { await hydrate(draft.config); adopt(draft.config, { size: draft.size }); }
+  } catch (e) { console.warn(e); hello = [e.message]; }
+  valid();
+  if (allLayers(S).some((l) => l.kind === 'text')) await ensureFonts();
+
+  // ---- markup
+  el.innerHTML = `<div class="studio">
+    <section class="stage" aria-label="${tx('صور التيشيرت', 'Garment pictures')}">
+      <div class="pics" id="pics"></div><canvas id="c3" hidden aria-label="${tx('عرض ثلاثي الأبعاد', '3D view')}"></canvas>
+      <button class="corner s" type="button" id="v3" aria-pressed="false">3D</button>
+      <button class="corner e" type="button" id="share" aria-label="${esc(t('share'))}">${icon('share')}</button>
+      <div class="seg lr" id="lr" role="group" hidden></div>
+      <div class="tools" id="tools" role="group" aria-label="${tx('تعديل الرمز', 'Edit symbol')}" hidden>
+        <button type="button" data-act="words" aria-label="${tx('غيّر الكلام', 'Change the words')}">Aa</button>
+        ${[['bigger', 'plus'], ['smaller', 'minus'], ['turn', 'turn'], ['del', 'bin']].map(([a, i]) => `<button type="button" data-act="${a}" aria-label="${esc(t(a === 'turn' ? 'rotate' : a))}">${icon(i)}</button>`).join('')}</div>
+      <p class="hint" id="hint" hidden></p>
+      <div class="dots" id="dots"><button type="button" class="pp" id="pp"></button>${VIEWS.map((v) => `<button type="button" data-v="${v.id}" aria-label="${esc(nm({ name_ar: v.ar, name_en: v.en }))}"><i></i></button>`).join('')}</div>
+    </section>
+    <section class="ctl" aria-label="${tx('التصميم', 'Design')}">
+      <div class="areas" id="areas" role="group" aria-label="${tx('مكان الرمز', 'Where the symbol goes')}">${TABS.map(([id, ar, en]) => `<button type="button" data-tab="${id}">${tx(ar, en)}</button>`).join('')}</div>
+      <div class="cap"><button class="ib" type="button" id="none" aria-label="${tx('من غير رمز', 'No symbol')}">${icon('none')}</button>
+        <div class="cat"><button class="ib" type="button" data-cy="-1" aria-label="${tx('التصنيف اللي قبله', 'Previous category')}">${icon('up')}</button><button type="button" id="cat" aria-haspopup="dialog"></button><button class="ib" type="button" data-cy="1" aria-label="${tx('التصنيف اللي بعده', 'Next category')}">${icon('down')}</button></div>
+        <button class="ib" type="button" id="plus" aria-label="${tx('أضف كمان', 'Add more')}">${icon('plus')}</button></div>
+      <div class="pickr"><button class="ib arr" type="button" data-cx="-1" aria-label="${tx('الرمز اللي قبله', 'Previous symbol')}">${icon(tx('right', 'left'))}</button><div class="slider" id="slider"></div><button class="ib arr" type="button" data-cx="1" aria-label="${tx('الرمز اللي بعده', 'Next symbol')}">${icon(tx('left', 'right'))}</button></div>
+      <div class="buy"><button class="opt1" type="button" id="col"><i class="dot"></i><span>${esc(t('color'))}</span></button><button class="opt1" type="button" id="fit">${icon('tee')}<span>${esc(t('fit'))}</span></button>
+        <button class="btn primary" type="button" id="add"><span>${esc(S.editing ? t('update_cart') : t('add_cart'))}</span><small id="price"></small></button></div>
+    </section></div>`;
+  document.body.classList.add('one-screen');
+  let alive = true, three = null, is3d = false, tee = 0;
+
+  // ---- layers of the current area
+  const L = () => layersOf(S, S.area), selected = () => L()[S.sel];
+  const symbol = () => (selected()?.kind === 'design' ? S.sel : L().findLastIndex((l) => l.kind === 'design'));
+  function addLayer(l) {
+    if (L().length >= areaOf(S.area).max) { toast(tx('المكان ده اتملى، شيل حاجة الأول', 'This spot is full, remove something first')); return false; }
+    L().push(l); S.sel = L().length - 1; stage.show(viewOfArea(S.area)); changed(); return true;
+  }
+  function pick(d) {
+    D.set(d.id, d);
+    const i = symbol(), cur = L()[i];
+    if (cur) {
+      // a symbol nobody has moved yet takes the best place for the new shape; an adjusted one keeps its place and visual size
+      if (cur.auto) Object.assign(cur, { ref: d.id, ar: d.aspect, ...place(S.area, d.aspect) });
+      else Object.assign(cur, { ref: d.id, w: Math.min(maxW(S.area, d.aspect), Math.max(0.4, cur.w * Math.sqrt(cur.ar / d.aspect))), ar: d.aspect });
+      S.sel = i;
     }
-    await preload([...S.sides.front.layers, ...S.sides.back.layers]);
-    three.setColor(colorOf(S.color).hex); three.setPrints(S.sides.front.layers, S.sides.back.layers); three.face(S.side);
+    else if (L().length >= areaOf(S.area).max) return void addLayer(null);
+    else { L().push({ ...designLayer(d, S.area), auto: true }); S.sel = L().length - 1; }
+    // an ink that vanishes on the starting colour flips the shirt, but a colour the shopper picked is never touched
+    if (!S.colorSet && hardToSee(S, [selected()])) S.color = isDark(S) ? 'white' : 'black';
+    valid(); stage.hold(); stage.show(viewOfArea(S.area)); changed('color');
   }
-  const push3d = debounce(async () => { if (three && S.view === '3d') { await preload([...S.sides.front.layers, ...S.sides.back.layers]); three.setPrints(S.sides.front.layers, S.sides.back.layers); } }, 150);
+  async function second() {
+    const d = await slider.current(); if (!d) return;
+    const p = designLayer(d, S.area), a = areaOf(S.area), body = a.group === 'body';
+    if (L().length) Object.assign(p, body ? { w: p.w * 0.6, y: 9 } : { w: p.w * 0.7, x: a.w * 0.28 });
+    if (addLayer(p)) { slider.sync(d); toast(tx('حرّك الشريط وغيّر الرمز التاني', 'Move the slider to change the second symbol')); }
+  }
+  function remove(i = S.sel >= 0 ? S.sel : L().length - 1) {
+    if (i < 0 || !L().length) return;
+    const list = L(), [gone] = list.splice(i, 1); S.sel = list.length - 1; stage.edit(false); changed(); sync();
+    toast(tx('اتشال', 'Removed'), 4000, { label: tx('رجّعه', 'Undo'), fn: () => { if (!alive) return; list.splice(i, 0, gone); changed(); sync(); } });
+  }
+  const sync = () => { const l = L()[symbol()]; slider.sync(l ? D.get(l.ref) : null); };
+  function setArea(id, { turn = true } = {}) {
+    if (S.area !== id) { S.area = id; S.sel = L().length - 1; stage.edit(false); }
+    if (turn) { stage.hold(); stage.show(viewOfArea(id)); three?.face(viewOfArea(id)); }
+    bars(); sync(); stage.redraw();
+  }
 
-  // ---------------- changes
-  const persist = debounce(() => store.saveDraft({ config: cleanConfig(S), size: S.size }), 400);
-  function changed(full, what) {
-    if (full) renderOpts(); else price();
-    tools(); draw(); persist();
-    if (three) { if (what === 'color') three.setColor(colorOf(S.color).hex); push3d(); }
+  // ---- pictures
+  const stage = createStage($('#pics', el), S, {
+    hex: () => colorOf(S.color).hex,
+    onView(id, byHand) {
+      el.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-current', b.dataset.v === id));
+      // turning the shirt by hand also moves the area picker, so the next symbol lands on what is in front of you
+      const v = VIEWS.find((k) => k.id === id); if (byHand && !v.areas.includes(S.area) && has(v.areas[0])) setArea(v.areas[0], { turn: false });
+    },
+    onEdit() { bars(); if (S.edit && !store.prefs.moved) { store.prefs.moved = 1; store.savePrefs(); } },
+    onSelect(area, i) { if (S.area !== area) { S.area = area; } S.sel = i; bars(); sync(); },
+    onChange(done) { const l = selected(); if (l) delete l.auto; if (done) changed('moved'); },
+    onRemove: () => remove(),
+    onPlay(on) { const b = $('#pp', el); if (b.dataset.on === String(on)) return; b.dataset.on = on; b.innerHTML = icon(on ? 'pause' : 'play'); b.setAttribute('aria-label', on ? tx('وقّف تغيير الصور', 'Pause the pictures') : tx('شغّل تغيير الصور', 'Play the pictures')); },
+  });
+  stage.canvas.setAttribute('role', 'img');
+  const has = (id) => !stage.mock || !!areaTransform(stage.mock, viewOfArea(id), id);   // some garments have no such place
+
+  // ---- symbols
+  const cats = c.categories.flatMap((g) => { const k = g.children.filter((x) => x.count); return k.length ? k : g.count ? [g] : []; });
+  const slider = cats.length ? createSlider($('#slider', el), { cats, onPick: pick, onCat: (k) => { $('#cat', el).textContent = nm(k); }, onData: (items) => items.forEach((d) => D.set(d.id, d)) }) : { sync() {}, step() {}, async current() {}, destroy() {} };
+
+  // ---- everything that follows the state
+  function bars() {
+    const tab = TABS.find((x) => x[3].includes(S.area));
+    el.querySelectorAll('[data-tab]').forEach((b) => { const k = TABS.find((x) => x[0] === b.dataset.tab); b.setAttribute('aria-pressed', k === tab); b.classList.toggle('used', k[3].some((a) => layersOf(S, a).length)); b.disabled = !has(k[3][0]); });
+    const lr = $('#lr', el); lr.hidden = tab[3].length < 2 || S.edit || is3d;
+    if (tab[3].length > 1) lr.innerHTML = tab[3].map((a) => `<button type="button" data-side="${a}" aria-pressed="${a === S.area}">${a.endsWith('_l') ? tx('الشمال', 'Left') : tx('اليمين', 'Right')}</button>`).join('');
+    $('#tools', el).hidden = !S.edit; $('[data-act=words]', el).hidden = selected()?.kind !== 'text';
+    $('#dots', el).hidden = is3d; $('#none', el).disabled = !L().length;
+    const hint = $('#hint', el), show = !S.edit && !is3d && lr.hidden && L().length > 0 && !store.prefs.moved; hint.hidden = !show; hint.textContent = tx('اضغط على الرمز علشان تحرّكه', 'Tap the symbol to move it');
+    stage.canvas.setAttribute('aria-label', `${areaOf(S.area)[tx('ar', 'en')]}: ${L().map((l) => (l.kind === 'text' ? l.text : l.kind === 'image' ? tx('صورتك', 'your photo') : nm(D.get(l.ref), 'title'))).join('، ') || tx('فاضي', 'empty')}. ${tx('اضغط إنتر للتعديل، والأسهم للتحريك', 'Press Enter to edit, arrows to move')}`);
+    $('#col .dot', el).style.background = colorOf(S.color).hex; $('#col', el).title = nm(colorOf(S.color)); $('#fit', el).title = nm(fitOf(S.fit));
   }
+  const price = () => unitPrice(pricingCatalog(Object.fromEntries([...D].map(([id, d]) => [id, { price_add: d.price_add }]))), cleanConfig(S));
+  function money() { const any = allLayers(S).length > 0; $('#add', el).disabled = !any; $('#price', el).textContent = any ? egp(price().unit) : tx('اختار رمز الأول', 'Pick a symbol first'); }
+  const save = () => { const d = { config: cleanConfig(S), size: S.size, qty: S.qty }; if (S.editing) store.editing = { at: S.editing, ...d }; else store.saveDraft(d); };
+  const persist = debounce(save, 300);
+  const push3d = debounce(async () => { if (!three || !is3d) return; await preload(allLayers(S)); if (alive && three) { three.setColor(colorOf(S.color).hex); three.setPrints(S.sides); } }, 120);
+  function changed(what) { if (what !== 'options' && what !== 'moved') stage.redraw(); bars(); money(); persist(); push3d(); }
+
   async function fitChanged() {
-    $('#loading', el).hidden = false;
-    mock = await loadMock(fitOf(S.fit));
-    $('#loading', el).hidden = true;
-    if (three) await three.setFit(fitOf(S.fit), colorOf(S.color).hex);
-    changed(true);
+    valid(); changed(); const f = fitOf(S.fit), my = ++tee, first = viewOfArea(S.area);
+    try {
+      // the picture on screen first, the other sides right after
+      const m = await loadMock(f, [first]); if (!alive || my !== tee) return; stage.setMock(m); bars();
+      if (three && is3d) three.setFit(f, colorOf(S.color).hex).then(push3d);
+      await Promise.all(VIEWS.map((v) => m.load(v.id))); if (!alive || my !== tee) return; stage.redraw();
+      if (!has(S.area)) setArea('front'); else bars();
+    } catch (e) { console.error(e); if (alive) toast(tx('الصور مش بتحمّل، جرّب تاني', 'The pictures did not load, try again')); }
+  }
+  async function bring(d) { if (!alive) return go('#/studio'); await hydrate(d.config); store.keepDraft(); adopt(d.config, { size: d.size, savedId: d.savedId ?? null, savedName: d.savedName ?? '' }); stage.edit(false); S.sel = L().length - 1; await fitChanged(); sync(); }
+
+  async function flip3d() {
+    is3d = !is3d; const b = $('#v3', el), c3 = $('#c3', el); b.setAttribute('aria-pressed', is3d); b.textContent = is3d ? tx('الصور', 'Pictures') : '3D';
+    stage.edit(false); stage.active(!is3d); c3.hidden = !is3d; $('#pics', el).hidden = is3d; bars();
+    if (!is3d) return;
+    b.disabled = true; c3.classList.add('wait');
+    try {
+      if (!three) { const { create3d } = await import('../render3d.js'); if (!alive) return; three = create3d(c3); }
+      await three.setFit(fitOf(S.fit), colorOf(S.color).hex); await preload(allLayers(S)); if (!alive) return;
+      three.setPrints(S.sides); three.face(viewOfArea(S.area));
+    } catch (e) { console.error(e); if (alive) { toast(tx('الـ 3D مش شغال على الجهاز ده', '3D does not work on this device')); three = null; flip3d(); } }
+    b.disabled = false; c3.classList.remove('wait');
   }
 
-  // ---------------- cart & save
-  $('#add', el).onclick = () => {
-    const p = price(); if (!p) return;
-    const item = { config: cleanConfig(S), size: S.size, qty: S.qty, unit: p.unit, at: Date.now() };
-    if (S.editing != null && store.cart[S.editing]) { store.cart[S.editing] = item; store.saveCart(); toast(t('added')); go('#/cart'); return; }
-    store.cart.push(item); store.saveCart();
-    toast(t('added'));
-  };
-  $('#save', el).onclick = async () => {
-    if (!store.user) { store.saveDraft({ config: cleanConfig(S), size: S.size }); go('#/account?next=studio'); return; }
-    const name = prompt('اسم التصميم', S.savedName || (lang() === 'en' ? 'My design' : 'تصميمي')); if (!name) return;
-    try {
-      if (S.savedId) await put('/me/designs/' + S.savedId, { name, config: cleanConfig(S) });
-      else S.savedId = (await post('/me/designs', { name, config: cleanConfig(S) })).id;
-      S.savedName = name; toast(t('saved'));
-    } catch (er) { toast(er.message); }
+  const x = {
+    S, changed, fitChanged, addLayer, selected, second, price, adopt: (config, extra) => bring({ config, ...extra }),
+    confirm() {
+      const it = { config: cleanConfig(S), size: S.size, qty: S.qty, unit: price().unit, at: S.editing || Date.now() }, i = store.cart.findIndex((k) => k.at === S.editing);
+      if (S.editing && i >= 0) store.cart[i] = it; else store.cart.push(it);
+      if (S.editing) { store.editing = null; S.editing = null; persist.cancel(); fresh = null; }
+      store.saveCart(); toast(t('added')); go('#/cart');
+    },
   };
 
-  // ---------------- go
-  const ro = new ResizeObserver(() => { sizeCanvases(); draw(); }); ro.observe(view);
-  bars(); renderOpts(); renderTab('lib'); sizeCanvases();
-  await ensureFonts();
-  await fitChanged();
-  if (S.view === '3d') ensure3d();
-  return { destroy() { alive = false; ro.disconnect(); three?.dispose(); } };
+  // ---- controls
+  const on = (id, fn) => { $(id, el).onclick = fn; };
+  on('#areas', (e) => { const k = e.target.closest('[data-tab]')?.dataset.tab; if (k) { const a = TABS.find((y) => y[0] === k)[3]; setArea(a.includes(S.area) ? S.area : a[0]); } });
+  on('#lr', (e) => { const a = e.target.closest('[data-side]')?.dataset.side; if (a) setArea(a); });
+  on('#dots', (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) stage.go(v); });
+  on('#pp', (e) => { e.stopPropagation(); stage.toggle(); });
+  on('#tools', (e) => { const a = e.target.closest('[data-act]')?.dataset.act; if (a === 'words') textPanel(x); else if (a) stage.act(a); });
+  on('#none', () => remove()); on('#plus', () => morePanel(x)); on('#col', () => { stage.hold(); colorPanel(x); }); on('#fit', () => { stage.hold(); fitPanel(x); });
+  on('#v3', flip3d); on('#add', () => { stage.edit(false); cartPanel(x); });
+  on('#cat', async () => {
+    const { sheet, h } = await import('../util.js'), box = h(`<div class="chips">${cats.map((k, i) => `<button type="button" class="chip" data-i="${i}" aria-pressed="${k === slider.cat}">${esc(nm(k))}</button>`).join('')}</div>`), d = sheet(t('cats'), box);
+    box.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) { d.close(); slider.toRow(+b.dataset.i); } };
+  });
+  on('#share', async (e) => { const b = e.currentTarget; if (!allLayers(S).length) return toast(tx('اختار رمز الأول وبعدين شاركه', 'Pick a symbol first, then share it')); b.disabled = true; try { await share(cleanConfig(S), S.size, S.savedName); } catch (er) { toast(er.message); } b.disabled = false; });
+  $('.ctl', el).addEventListener('click', (e) => { const y = e.target.closest('[data-cy]'), k = e.target.closest('[data-cx]'); if (y) slider.step(0, +y.dataset.cy); if (k) slider.step(+k.dataset.cx, 0); });
+
+  // ---- go
+  S.sel = L().length - 1; if (!L().length) { const a = AREAS.find((k) => layersOf(S, k.id).length); if (a) { S.area = a.id; S.sel = L().length - 1; stage.show(viewOfArea(a.id), 0); } }
+  bars(); money(); el.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-current', b.dataset.v === stage.view));
+  fitChanged().then(sync);
+  // the address now names the working draft: a reload or a language change must not reopen the link over the edits
+  if (fresh && !stay && [...query.keys()].length) { save(); history.replaceState(null, '', '#/studio'); }
+  if (hello) toast(hello[0], hello[1] ? 7000 : 4000, hello[1]);
+  el._studio = { S, stage, slider };   // handle for the browser tests
+  return { destroy() { alive = false; if (fresh !== null) { persist.cancel(); save(); } push3d.cancel(); stage.destroy(); slider.destroy(); three?.dispose(); document.body.classList.remove('one-screen'); } };
 }

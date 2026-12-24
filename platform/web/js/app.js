@@ -1,16 +1,7 @@
-// Shell: header/bottom nav, hash router, language, cart badge, service worker.
+// Shell: header, menu, hash router, language, cart badge.
 import { store } from './store.js';
 import { t, setLang } from './i18n.js';
-import { $, esc, toast, lang } from './util.js';
-
-const ICON = {
-  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
-  designs: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
-  studio: '<path d="M8 3l-5 3 2 4 2-1v12h10V9l2 1 2-4-5-3c-1 2-2.5 3-4 3S9 5 8 3z"/>',
-  cart: '<path d="M5 7h14l-1.5 12h-11z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
-  account: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
-};
-const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">${ICON[k]}</svg>`;
+import { $, esc, h, tx, toast, lang, dialog } from './util.js';
 
 const ROUTES = {
   '': () => import('./pages/home.js'), designs: () => import('./pages/designs.js'), studio: () => import('./pages/studio.js'),
@@ -19,44 +10,57 @@ const ROUTES = {
 };
 
 function chrome() {
-  const u = store.user;
-  const links = [['', 'home'], ['designs', 'designs'], ['studio', 'studio'], ['track', 'track']];
-  if (u?.role === 'admin') links.push(['admin', 'admin']);
-  if (u && (u.role === 'printer' || u.role === 'admin')) links.push(['print', 'print']);
-  $('nav.main').innerHTML = links.map(([r, k]) => `<a href="#/${r}" data-r="${r}">${esc(t(k))}</a>`).join('');
-  $('nav.bottom').innerHTML = [['', 'home'], ['designs', 'designs'], ['studio', 'studio'], ['cart', 'cart'], ['account', 'account']]
-    .map(([r, k]) => `<a href="#/${r}" data-r="${r}">${svg(k)}<span>${esc(t(k))}</span></a>`).join('');
-  $('#lang').textContent = lang() === 'en' ? 'ع' : 'EN';
+  $('#menuB').setAttribute('aria-label', t('menu'));
+  $('.skip').textContent = tx('تخطَّ للمحتوى', 'Skip to content');
   badge();
 }
-function badge() { const n = store.cart.reduce((a, i) => a + i.qty, 0), b = $('#cartN'); b.hidden = !n; b.textContent = n; }
-document.addEventListener('cart', badge);
+function badge() {
+  const n = store.cart.reduce((a, i) => a + i.qty, 0), b = $('#cartN'); b.hidden = !n; b.textContent = n;
+  $('#cartB').setAttribute('aria-label', n ? `${t('cart')} (${n})` : t('cart'));
+}
+function menu() {
+  const u = store.user, cur = parseHash().route;
+  const links = [['#/studio', 'studio'], ['#/designs', 'designs'], ['/game/', 'game'], ['#/track', 'track'], ['#/account', u ? 'account' : 'login']];
+  if (u?.role === 'admin') links.push(['#/admin', 'admin']);
+  if (u && (u.role === 'printer' || u.role === 'admin')) links.push(['#/print', 'print']);
+  const box = h(`<div><nav class="menu">${links.map(([href, k]) => `<a href="${href}" ${href === '#/' + cur ? 'aria-current="page"' : ''}>${esc(t(k))}</a>`).join('')}</nav><button class="btn ghost" id="lang" type="button" lang="${lang() === 'en' ? 'ar' : 'en'}">${lang() === 'en' ? 'العربية' : 'English'}</button></div>`);
+  const d = dialog(t('menu'), box, 'drawer');
+  box.onclick = (e) => {
+    if (e.target.id === 'lang') { d.close(); setLang(lang() === 'en' ? 'ar' : 'en'); chrome(); route(); }
+    else if (e.target.closest('a')) d.close();
+  };
+}
 
-let current = null;
 export function parseHash() {
   const [path, qs] = location.hash.replace(/^#\/?/, '').split('?');
   const parts = path.split('/').filter(Boolean);
   return { route: parts[0] || '', args: parts.slice(1), query: new URLSearchParams(qs || '') };
 }
+let current = null, turn = 0;
 async function route() {
-  const r = parseHash();
-  const load = ROUTES[r.route];
-  for (const a of document.querySelectorAll('nav a[data-r]')) a.setAttribute('aria-current', a.dataset.r === r.route ? 'page' : 'false');
-  const main = $('#main');
-  try { current?.destroy?.(); } catch {}
+  const r = parseHash(), my = ++turn, main = $('#main');
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  try { current?.destroy?.(); } catch (e) { console.error(e); }
   current = null;
-  if (!load) { main.innerHTML = `<div class="wrap empty"><h2>الصفحة مش موجودة</h2><a class="btn" href="#/">${t('home')}</a></div>`; return; }
-  main.innerHTML = '<div class="spin" aria-label="بيحمّل"></div>';
+  // every page starts on a fresh element, so listeners of the previous one go away with it
+  const el = h(`<div class="page" data-page="${esc(r.route || 'home')}"><div class="spin" role="status" aria-label="${tx('بيحمّل', 'Loading')}"></div></div>`);
+  main.replaceChildren(el);
+  const load = Object.hasOwn(ROUTES, r.route) && ROUTES[r.route];
+  if (!load) { el.innerHTML = `<div class="wrap empty"><h2>${tx('الصفحة مش موجودة', 'Page not found')}</h2><a class="btn" href="#/">${esc(t('home'))}</a></div>`; return; }
   try {
-    await store.loadCatalog();
-    const mod = await load();
-    if (parseHash().route !== r.route) return;   // navigated away meanwhile
-    main.innerHTML = '';
-    current = (await mod.default(main, r)) || null;
+    const [mod] = await Promise.all([load(), store.loadCatalog()]);
+    if (my !== turn) return;   // navigated away meanwhile
+    el.innerHTML = '';
+    const page = (await mod.default(el, r)) || null;
+    if (my !== turn) return page?.destroy?.();
+    current = page;
+    document.title = r.route && t(r.route) !== r.route ? `${t(r.route)} · T-BOX` : tx('T-BOX · تي بوكس — صمّم تيشيرتك', 'T-BOX — design your T-shirt');
     if (!r.query.has('keep')) window.scrollTo(0, 0);
   } catch (e) {
+    if (my !== turn) return;
     console.error(e);
-    main.innerHTML = `<div class="wrap empty"><h2>حصلت مشكلة</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">جرّب تاني</button></div>`;
+    el.innerHTML = `<div class="wrap empty"><h2>${tx('حصلت مشكلة', 'Something went wrong')}</h2><p>${esc(e.message)}</p><button class="btn" type="button">${tx('جرّب تاني', 'Try again')}</button></div>`;
+    el.querySelector('button').onclick = () => location.reload();
   }
 }
 
@@ -64,14 +68,15 @@ export function go(hash) { if (location.hash === hash) route(); else location.ha
 
 async function boot() {
   let l = 'ar'; try { l = localStorage.getItem('tbox-lang') || 'ar'; } catch {}
-  setLang(l);
-  await store.loadUser();
-  chrome();
-  $('#lang').onclick = () => { setLang(lang() === 'en' ? 'ar' : 'en'); chrome(); route(); };
+  setLang(l); chrome();
+  $('#menuB').onclick = menu;
+  $('.skip').onclick = (e) => { e.preventDefault(); $('#main').focus(); };   // the hash belongs to the router
+  document.addEventListener('cart', badge);
   window.addEventListener('hashchange', route);
-  document.addEventListener('user', () => chrome());
+  window.addEventListener('offline', () => toast(tx('إنت أوفلاين دلوقتي', 'You are offline')));
+  // the site used to install a service worker; make sure nobody keeps an old copy of it
+  navigator.serviceWorker?.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+  await store.loadUser();
   route();
-  if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') navigator.serviceWorker.register('/sw.js').catch(() => {});
-  window.addEventListener('offline', () => toast('إنت أوفلاين دلوقتي'));
 }
 boot();

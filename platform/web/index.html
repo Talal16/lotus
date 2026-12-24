@@ -4,28 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>T-BOX · تي بوكس — صمّم تيشيرتك</title>
-<meta name="description" content="صمّم تيشيرتك بنفسك: مئات التصاميم، معاينة 2D و3D، وطباعة وتوصيل لكل محافظات مصر.">
-<meta name="theme-color" content="#141210">
-<link rel="manifest" href="/manifest.webmanifest">
+<meta name="description" content="صمّم تيشيرتك بنفسك: اختار الرمز واللون وشوفه قدامك من كل ناحية، وإحنا نطبعه ونوصّله لكل محافظات مصر.">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/img/mark.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/img/icon-192.png">
 <link rel="preload" href="/fonts/alexandria/files/alexandria-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/admin.css">
 <script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
 <script type="module" src="/js/app.js"></script>
 </head>
 <body>
-<a class="sr" href="#main">تخطَّ للمحتوى</a>
+<a class="sr skip" href="#main">تخطَّ للمحتوى</a>
 <header class="top"><div class="wrap">
-  <a class="logo" href="#/" aria-label="T-BOX تي بوكس — الرئيسية"><img src="/img/mark.svg" alt=""><span><b>T-BOX</b><i>تي بوكس</i></span></a>
-  <nav class="main" aria-label="الأقسام"></nav>
-  <span class="sp"></span>
-  <button class="iconbtn" id="lang" type="button" aria-label="Language">EN</button>
-  <a class="iconbtn" href="#/account" id="acct" aria-label="حسابي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>
-  <a class="iconbtn" href="#/cart" aria-label="السلة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7h14l-1.5 12h-11z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span class="badge" id="cartN" hidden>0</span></a>
+  <button class="iconbtn" id="menuB" type="button" aria-label="القائمة" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg></button>
+  <a class="logo" href="#/" aria-label="T-BOX"><b>T-BOX</b></a>
+  <a class="iconbtn" href="#/cart" id="cartB" aria-label="السلة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></svg><span class="badge" id="cartN" hidden>0</span></a>
 </div></header>
 <main id="main" tabindex="-1"></main>
-<nav class="bottom" aria-label="التنقل"></nav>
-<noscript><p style="padding:20px">الموقع محتاج JavaScript.</p></noscript>
+<noscript><p>الموقع محتاج JavaScript.</p></noscript>
 </body>
 </html>
