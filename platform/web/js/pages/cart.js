@@ -2,12 +2,13 @@ import { store, fitOf, colorOf, fabricOf } from '../store.js';
 import { t } from '../i18n.js';
 import { esc, nm, nf, egp, toast, tx } from '../util.js';
 import { icon, thumbs } from '../ui.js';
+import { reprice } from '../cart-check.js';
 import { usedAreas, areaOf } from '/shared/areas.js';
 
 export const areaNames = (config) => usedAreas(config).map((a) => areaOf(a)[tx('ar', 'en')]).join('، ');
 
 export default async function cart(el, { query }) {
-  const c = store.catalog;
+  let c = store.catalog;
   if (query.get('coupon')) try { localStorage.setItem('tbox-coupon', query.get('coupon').slice(0, 30)); } catch {}
   const line = (it) => {
     const kind = it.config.fit === 'kids' ? 'kids' : 'adult', name = `${nm(fitOf(it.config.fit)) || it.config.fit}، ${nm(colorOf(it.config.color)) || ''}`;
@@ -34,12 +35,13 @@ export default async function cart(el, { query }) {
     const it = of(e); if (!it) return;
     const q = e.target.closest('[data-q]');
     if (e.target.closest('[data-ed]')) { e.preventDefault(); location.hash = '#/studio?edit=' + store.cart.indexOf(it); }
-    else if (q) { it.qty = Math.max(1, Math.min(50, it.qty + +q.dataset.q)); store.saveCart(); sums(); }
+    else if (q) { it.qty = Math.max(1, Math.min(50, it.qty + +q.dataset.q)); store.touched(it); sums(); }
     else if (e.target.closest('[data-rm]')) {
-      const at = store.cart.indexOf(it), node = e.target.closest('[data-at]'); store.cart.splice(at, 1); store.saveCart(); node.remove(); sums();
+      const at = store.cart.indexOf(it), node = e.target.closest('[data-at]'); store.cart.splice(at, 1); if (store.editing?.at === it.at) store.editing = null; store.saveCart(); node.remove(); sums();
       toast(tx('اتشال من السلة', 'Removed from the cart'), 5000, { label: tx('رجّعه', 'Undo'), fn: () => { store.cart.splice(at, 0, it); store.saveCart(); if (location.hash.startsWith('#/cart')) dispatchEvent(new Event('hashchange')); } });
     }
   };
-  el.onchange = (e) => { const it = of(e); if (it && 'size' in e.target.dataset) { it.size = e.target.value; store.saveCart(); } };
+  el.onchange = (e) => { const it = of(e); if (it && 'size' in e.target.dataset) { it.size = e.target.value; store.touched(it); } };
+  reprice().then((changed) => { if (!el.isConnected) return; c = store.catalog; if (store.cart.length) sums(); if (changed) toast(tx('الأسعار اتحدّثت', 'Prices were updated'), 4000); }).catch((e) => console.warn(e));
   (async () => { for (const it of [...store.cart]) await thumbs(el.querySelector(`[data-at="${+it.at}"] .thumbs`), it.config).catch((e) => console.warn(e)); })();
 }

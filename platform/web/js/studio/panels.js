@@ -7,7 +7,7 @@ import { esc, nm, nf, egp, tx, h, sheet, toast, lang } from '../util.js';
 import { icon, lineLabel, thumbs } from '../ui.js';
 import { areaOf } from '/shared/areas.js';
 import { FONTS, ensureFonts, textAspect } from '../compose.js';
-import { INKS, cleanConfig, isDark, place, hardToSee, blurry } from './config.js';
+import { INKS, cleanConfig, isDark, place, fitW, hardToSee, blurry } from './config.js';
 import { go } from '../app.js';
 
 const press = (box, sel, on) => box.querySelectorAll(sel).forEach((b) => b.setAttribute('aria-pressed', b === on));
@@ -47,8 +47,8 @@ export async function textPanel(x) {
     const ar = Math.max(0.05, Math.min(10, textAspect(text, st.font)));
     const a = areaOf(area), room = a.w * 0.92;
     high ??= l ? l.w * l.ar : a.group === 'body' ? 6 : a.h * 0.6;   // letters keep their height while the phrase grows, until it fills the area
-    if (!l) { l = { kind: 'text', text, font: st.font, color: st.color, ar, ...place(area, ar), w: Math.min(room, high / ar) }; if (!x.addLayer(l)) { l = null; d.close(); } return; }
-    Object.assign(l, { text, font: st.font, color: st.color, ar, w: Math.max(0.4, Math.min(Math.max(room, wide), high / ar)) }); x.changed();
+    if (!l) { l = { kind: 'text', text, font: st.font, color: st.color, ar, ...place(area, ar), w: fitW(area, ar, Math.min(room, high / ar)) }; if (!x.addLayer(l)) { l = null; d.close(); } return; }
+    Object.assign(l, { text, font: st.font, color: st.color, ar, w: Math.max(a.min, Math.min(Math.max(room, wide), high / ar)) }); x.changed();
   };
   inp.oninput = () => { st.text = inp.value; label(); apply(); };
   inp.onkeydown = (e) => { if (e.key === 'Enter') d.close(); };

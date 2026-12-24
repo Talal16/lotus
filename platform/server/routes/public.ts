@@ -75,7 +75,7 @@ export function publicRoutes(db: Db) {
     const d = db.get('SELECT svg FROM designs WHERE id=?', Number(req.params.id));
     if (!d) throw notFound();
     res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', 'no-cache');                 // the admin can replace the artwork: always ask, usually a 304
     res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
     res.send(d.svg);
   }));

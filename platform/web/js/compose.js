@@ -12,14 +12,20 @@ export const FONTS = {
 export const ensureFonts = () => Promise.all(Object.values(FONTS).map((f) => document.fonts.load(f.css(40), 'أبجد ABC').catch(() => {})));
 
 const cache = new Map();
-/** Image by URL, cached. `onload` lets a synchronous drawer redraw once it arrives. */
-export function loadImg(src) {
+const RETRY = 5000;
+addEventListener('online', () => { for (const [k, e] of cache) if (e.failed) cache.delete(k); });
+/**
+ * Image by URL, cached; `p` lets a synchronous drawer redraw once it arrives. A failure is remembered, or every paint of a
+ * drag would ask again: the next try is after 5 s, then 10 s, 20 s… up to a minute, or at once when back online or with `now`.
+ */
+export function loadImg(src, now = false) {
   let e = cache.get(src);
-  if (!e) {
+  if (!e || (e.failed && (now || performance.now() > e.failed + Math.min(60000, RETRY * 2 ** e.tries)))) {
+    const tries = e ? e.tries + 1 : 0;
     const img = new Image(); img.decoding = 'async';
-    e = { img, ok: false, p: new Promise((res, rej) => {
+    e = { img, ok: false, failed: 0, tries, p: new Promise((res, rej) => {
       img.onload = () => { e.ok = true; res(img); };
-      img.onerror = () => { if (cache.get(src) === e) cache.delete(src); rej(new Error('image failed: ' + src)); };   // a later draw may try again
+      img.onerror = () => { e.failed = performance.now(); rej(new Error('image failed: ' + src)); };
     }) };
     e.p.catch(() => {});
     img.src = src; cache.set(src, e);
@@ -107,7 +113,7 @@ export function areaCanvas(layers, areaId, ppcm, onMissing) {
 const DPI = 300;
 /** 300 DPI print file (PNG, transparent) for one area, at that area's true size. Fails rather than printing with a picture missing. */
 export async function printFile(layers, areaId = 'front') {
-  await Promise.all([ensureFonts(), ...layers.map(layerSrc).filter(Boolean).map((s) => loadImg(s).p)]);
+  await Promise.all([ensureFonts(), ...layers.map(layerSrc).filter(Boolean).map((s) => loadImg(s, true).p)]);
   const c = sideCanvas(layers, DPI / 2.54, null, areaId);
   const png = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('print file too large for this device'))), 'image/png'));
   c.width = c.height = 0;   // 60 MB on a full print: give it back now

@@ -37,6 +37,6 @@ export default async function account(el, { query }) {
     <section class="sec"><h2>${esc(t('my_designs'))}</h2>${mine.length ? mine.map((d) => `<div class="row between" data-row><a href="#/studio?saved=${+d.id}">${esc(d.name)}</a><button class="btn sm ghost" type="button" data-del="${+d.id}" aria-label="${esc(t('del'))}: ${esc(d.name)}">${esc(t('del'))}</button></div>`).join('') : none(tx('التصميم اللي تحفظه هيظهر هنا', 'Designs you save appear here'))}</section>
     <section class="sec"><h2>${esc(t('favs'))}</h2><div class="dgrid" id="fv">${favList.map((d) => designCard(d, favs)).join('') || none(tx('الرموز اللي تحبها هتظهر هنا', 'Symbols you like appear here'))}</div></section></div>`;
   wireFavs(el.querySelector('#fv'), favs);
-  el.querySelector('#out').onclick = async () => { try { await post('/auth/logout'); } catch (e) { return toast(e.message); } await store.loadUser(true); go('#/'); };
+  el.querySelector('#out').onclick = async () => { try { await post('/auth/logout'); } catch (e) { return toast(e.message); } try { sessionStorage.removeItem('tbox-uploads'); } catch {} await store.loadUser(true); go('#/'); };
   el.onclick = async (e) => { const b = e.target.closest('[data-del]'); if (!b || !confirm(tx('تمسح التصميم؟', 'Delete this design?'))) return; try { await del('/me/designs/' + b.dataset.del); b.closest('[data-row]').remove(); } catch (er) { toast(er.message); } };
 }

@@ -164,6 +164,15 @@ test('compression: same content, smaller, nothing outside the folder', async () 
   assert.match((await raw('/garment.js', { 'accept-encoding': 'br' })).headers['content-type'], /javascript/);
 });
 
+test('replaced artwork shows at once, unchanged artwork is a 304', async () => {
+  const get = (tag?: string) => raw('/api/designs/7.svg', { 'accept-encoding': 'gzip', ...(tag ? { 'if-none-match': tag } : {}) });
+  const a = await get(); assert.equal(a.headers['cache-control'], 'no-cache'); assert.equal((await get(a.headers.etag)).status, 304);
+  const t = performance.now(); assert.ok((await Promise.all(Array.from({ length: 30 }, () => get(a.headers.etag)))).every((r) => r.status === 304));
+  console.error(`30 symbols revalidated in ${Math.round(performance.now() - t)} ms`);
+  await s.user('admin')('PATCH', '/api/admin/designs/7', { svg: '<svg viewBox="0 0 2 1"><path d="M0 0h2"/></svg>' });
+  const b = await get(a.headers.etag); assert.equal(b.status, 200); assert.match(b.body.toString(), /M0 0h2/);
+});
+
 test('one subscriber is one key', () => {
   const k = (ip: string) => clientKey({ ip } as any);
   assert.equal(k('::ffff:10.0.0.1'), '10.0.0.1'); assert.equal(k('2001:db8:1:2::5'), k('2001:db8:1:2:9:9:9:9')); assert.notEqual(k('2001:db8:1:3::5'), k('2001:db8:1:2::5'));

@@ -2,16 +2,17 @@
 // which areas exist, how big they are and what they are called.
 // A configuration keeps its layers in config.sides[<area id>].layers; old configurations only have front/back.
 // Layer positions are cm from the centre of their own area.
+// w, h = size in cm; max = how many layers fit; min = the smallest layer width allowed, in cm.
 
 export const AREAS = [
-  { id: 'front', w: 30, h: 38, max: 6, group: 'body', ar: 'الأمام', en: 'Front' },
-  { id: 'back', w: 30, h: 38, max: 6, group: 'body', ar: 'الضهر', en: 'Back' },
+  { id: 'front', w: 30, h: 38, max: 6, min: 1, group: 'body', ar: 'الأمام', en: 'Front' },
+  { id: 'back', w: 30, h: 38, max: 6, min: 1, group: 'body', ar: 'الضهر', en: 'Back' },
   // left / right are the wearer's own left and right
-  { id: 'sleeve_l', w: 10, h: 10, max: 2, group: 'sleeve', ar: 'الكم الشمال', en: 'Left sleeve' },
-  { id: 'sleeve_r', w: 10, h: 10, max: 2, group: 'sleeve', ar: 'الكم اليمين', en: 'Right sleeve' },
-  { id: 'cuff_l', w: 10, h: 2.5, max: 2, group: 'cuff', ar: 'طرف الكم الشمال', en: 'Left sleeve edge' },
-  { id: 'cuff_r', w: 10, h: 2.5, max: 2, group: 'cuff', ar: 'طرف الكم اليمين', en: 'Right sleeve edge' },
-  { id: 'collar', w: 10, h: 2, max: 2, group: 'collar', ar: 'الياقة', en: 'Collar' },
+  { id: 'sleeve_l', w: 10, h: 10, max: 2, min: 0.3, group: 'sleeve', ar: 'الكم الشمال', en: 'Left sleeve' },
+  { id: 'sleeve_r', w: 10, h: 10, max: 2, min: 0.3, group: 'sleeve', ar: 'الكم اليمين', en: 'Right sleeve' },
+  { id: 'cuff_l', w: 10, h: 2.5, max: 2, min: 0.3, group: 'cuff', ar: 'طرف الكم الشمال', en: 'Left sleeve edge' },
+  { id: 'cuff_r', w: 10, h: 2.5, max: 2, min: 0.3, group: 'cuff', ar: 'طرف الكم اليمين', en: 'Right sleeve edge' },
+  { id: 'collar', w: 10, h: 2, max: 2, min: 0.3, group: 'collar', ar: 'الياقة', en: 'Collar' },
 ];
 export const AREA_IDS = AREAS.map((a) => a.id);
 const BY_ID = Object.fromEntries(AREAS.map((a) => [a.id, a]));

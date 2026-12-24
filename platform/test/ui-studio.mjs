@@ -1,7 +1,7 @@
-// Studio in a real browser: node test/ui-studio.mjs [baseUrl] [outDir]   (the server must be running with the seeded catalog)
+// Studio in a real browser: node test/ui-studio.mjs [baseUrl] [outDir] [layout|flow]   (the server must be running with the seeded catalog)
 import { mkdirSync } from 'node:fs';
 import { launch } from './browser.mjs';
-const base = process.argv[2] || 'http://127.0.0.1:8090', out = process.argv[3] || '';
+const base = process.argv[2] || 'http://127.0.0.1:8090', out = process.argv[3] || '', part = process.argv[4];
 if (out) mkdirSync(out, { recursive: true });
 const SIZES = [[320, 568], [360, 640], [375, 667], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768], [1360, 850]];
 let bad = 0, n = 0; const errs = [];
@@ -23,9 +23,8 @@ async function swipe(p, x, y, dx, dy, k = 8) {
 }
 const mid = async (p, sel) => { const r = await p.locator(sel).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
 
-try {
-  // ---- one screen, no scrolling
-  let p = await open(390, 844);
+async function layout() {   // one screen, no scrolling
+  const p = await open(390, 844);
   await ready(p, '#/studio?design=42');
   for (const l of ['ar', 'en']) {
     if (l === 'en') { await p.evaluate(() => localStorage.setItem('tbox-lang', 'en')); await p.reload(); await ready(p); }
@@ -42,9 +41,11 @@ try {
     }
   }
   await p.context().close();
+}
 
+async function flow() {
   // ---- slider: up/down = category, left/right = symbol
-  p = await open(390, 844); await ready(p);
+  const p = await open(390, 844); await ready(p);
   let a = await st(p); ok(!a.layers.length, 'starts empty');
   const [x, y] = await mid(p, '#slider');
   await swipe(p, x, y, 90, 0); await p.waitForTimeout(900); let c = await st(p);
@@ -112,7 +113,8 @@ try {
 
   // ---- reduced motion
   const m = await open(390, 844, { reducedMotion: 'reduce' }); await ready(m, '#/studio?design=42'); await m.waitForTimeout(3600); c = await st(m); ok(c.view === 'front' && !c.playing, 'reduced motion: pictures stay still');
-} catch (e) { bad++; console.error(e); }
+}
+try { if (part !== 'flow') await layout(); if (part !== 'layout') await flow(); } catch (e) { bad++; console.error(e); }
 await b.close();
 ok(!errs.length, 'no page errors', '\n' + [...new Set(errs)].join('\n'));
 console.log(`${n - bad}/${n} passed`); process.exit(bad ? 1 : 0);

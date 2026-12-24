@@ -35,8 +35,12 @@ Source: client PDF "T-Box: Client Changes, from Dec 18's Meeting". Branch: `deve
 - `POST /api/shares { config, size?, name? }` → `{ code, url }`. `GET /api/shares/:code` → `{ code, name, size, config }`. No owner data is ever returned. Snapshot: later edits by the owner do not change it.
 - `GET /s/:code` → page with Open Graph tags that sends people to `/#/studio?share=CODE`.
 - `POST /api/game/matches` (sign-in required) → `{ match }` (opaque token). `POST /api/game/matches/finish { match, rank }` → `{ won, coupon: { code, pct, expires_at } | null, reason? }`. Coupon only for rank 1.
-- `GET /api/game` → `{ enabled, pct, signed_in, attempts_left, coupons: [{ code, pct, expires_at, used }] }` (`attempts_left` null = no limit).
+- `GET /api/game` → `{ enabled, pct, signed_in, attempts_left, coupons_left, coupons: [{ code, pct, expires_at, used }] }` (`null` = no limit; `coupons_left` 0 = customer limit reached). Expired coupons are left out.
 - Setting `game_coupon`: `{ enabled: true, pct: 20, attempts_per_day: null, coupons_per_customer: null, valid_days: null }`; `null` = the client has not set a limit. Every won coupon is single-use and belongs to its winner.
+- `POST /api/orders` accepts optional integer `total` (what the customer saw). If it is not the computed total → 409 `{ error, code: 'price_changed', total, subtotal, discount, shipping, cod_fee }`; nothing is written and the coupon is not used.
+- Any call that takes a `config` may answer 400 `{ error, code, ref }` (`ref` = upload id): `photo_login` = the photo belongs to an account and nobody is signed in; `photo_gone` = rejected or missing.
+- `AREAS[].min` (`areas.js`) = smallest layer width in cm; the server refuses less.
+- `GET /api/designs/:id.svg` is `no-cache` + ETag: replaced artwork shows at once, unchanged artwork is a 304.
 - Order items gain `code` (stored when the order is placed). Setting `order_code_template`, default `{model}-{cut}-{material}-{color}-{size}-{print}`.
   `PATCH /api/admin/catalog/:table/:id` accepts `code` (fabrics, colors, sizes) and `code_model`, `code_cut` (fits). `GET /api/admin/catalog` returns them plus `sizes`. `GET /api/admin/order-code/preview?template=` → `{ code }`.
 - `PATCH /api/admin/settings` accepts `area_prices`, `game_coupon`, `order_code_template`.

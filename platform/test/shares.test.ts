@@ -26,6 +26,9 @@ test('a photo: private to its uploader, usable by whoever gets the link, rejecte
   const me = s.user(), friend = s.user(), admin = s.user('admin'), l = await photo(me), c = config({ front: { layers: [l] } });
   assert.equal((await friend('POST', '/api/quote', { config: c })).status, 400);
   assert.equal((await friend('POST', '/api/shares', { config: c })).status, 400);
+  const out = (await s.guest('POST', '/api/quote', { config: c })).body; assert.deepEqual([out.code, out.ref], ['photo_login', l.ref]); assert.ok(!JSON.stringify(out).includes(me.phone));
+  assert.equal((await friend('POST', '/api/quote', { config: c })).body.code, 'bad_request');
+  const none = (await s.guest('POST', '/api/quote', { config: config({ front: { layers: [{ ...l, ref: 9999 }] } }) })).body; assert.deepEqual([none.code, none.ref], ['photo_gone', 9999]);
   const code = (await me('POST', '/api/shares', { config: c })).body.code;
   const got = (await s.guest('GET', '/api/shares/' + code)).body.config, gl = got.sides.front.layers[0];
   assert.notEqual(gl.ref, l.ref); assert.equal(gl.url, l.url);
@@ -43,7 +46,7 @@ test('a photo: private to its uploader, usable by whoever gets the link, rejecte
   const list = (await admin('GET', '/api/admin/uploads')).body; assert.deepEqual(list.map((u: any) => u.id), [l.ref]);
   assert.equal((await s.guest('GET', l.url)).status, 200);
   await admin('PATCH', '/api/admin/uploads/' + l.ref, { status: 'rejected' });
-  assert.equal((await friend('POST', '/api/orders', order({}, got))).status, 400);
+  const gone = await friend('POST', '/api/orders', order({}, got)); assert.equal(gone.status, 400); assert.deepEqual([gone.body.code, gone.body.ref], ['photo_gone', gl.ref]);
   assert.equal((await s.guest('GET', '/api/shares/' + code)).body.config.sides.front.layers.length, 0);
   assert.equal((await s.guest('GET', l.url)).status, 404); assert.equal((await admin('GET', l.url)).status, 200);
 });

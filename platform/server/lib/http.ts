@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import { z } from 'zod';
 
 export class HttpError extends Error {
-  constructor(public status: number, message: string, public code = 'error') { super(message); }
+  constructor(public status: number, message: string, public code = 'error', public data: Record<string, unknown> = {}) { super(message); }
 }
 export const bad = (msg: string, code = 'bad_request') => new HttpError(400, msg, code);
 export const notFound = (msg = 'مش موجود') => new HttpError(404, msg, 'not_found');
@@ -22,7 +22,7 @@ export function parse<T extends z.ZodTypeAny>(schema: T, data: unknown): z.infer
 
 export function errorHandler(err: any, _req: Request, res: Response, next: NextFunction) {
   if (res.headersSent) return next(err);
-  if (err instanceof HttpError) return res.status(err.status).json({ error: err.message, code: err.code });
+  if (err instanceof HttpError) return res.status(err.status).json({ ...err.data, error: err.message, code: err.code });
   if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'الملف أكبر من المسموح', code: 'too_large' });
   if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'JSON غلط', code: 'bad_json' });
   // a UNIQUE / FOREIGN KEY / CHECK the handler did not test for is bad input, not our crash

@@ -22,7 +22,7 @@ export const cleanConfig = (S) => ({ fit: S.fit, color: S.color, fabric: S.fabri
 export function safeSides(sides) {
   const out = fullSides();
   for (const a of AREAS) for (const l of Array.isArray(sides?.[a.id]?.layers) ? sides[a.id].layers.slice(0, a.max) : []) {
-    const o = { kind: l?.kind, x: num(l?.x, 0, -a.w, a.w), y: num(l?.y, 0, -a.h, a.h), w: num(l?.w, a.w / 2, a.group === 'body' ? 1 : 0.3, (a.w * 4) / 3), ar: num(l?.ar, 1, 0.05, 10), rot: num(l?.rot, 0, -360, 360) };
+    const o = { kind: l?.kind, x: num(l?.x, 0, -a.w, a.w), y: num(l?.y, 0, -a.h, a.h), w: num(l?.w, a.w / 2, a.min, (a.w * 4) / 3), ar: num(l?.ar, 1, 0.05, 10), rot: num(l?.rot, 0, -360, 360) };
     if (o.kind === 'text' && l.text) Object.assign(o, { text: String(l.text).slice(0, 40), font: Object.hasOwn(FONTS, l.font) ? l.font : 'lalezar', color: /^#[0-9a-f]{6}$/i.test(l.color) ? l.color : INKS[0] });
     else if (o.kind === 'design' && +l.ref > 0) o.ref = +l.ref;
     else if (o.kind === 'image' && +l.ref > 0 && /^\/u\/[\w.-]+$/.test(l.url)) { o.ref = +l.ref; o.url = l.url; if (+l.px) o.px = +l.px; }
@@ -31,19 +31,22 @@ export function safeSides(sides) {
   }
   return out;
 }
-/** Fetch the catalogue entry of every design a configuration uses. */
-export async function hydrate(config) {
-  const ids = [...new Set(allLayers(config).filter((l) => l.kind === 'design' && !D.has(l.ref)).map((l) => l.ref))];
-  if (ids.length) (await get('/designs?limit=60&ids=' + ids.join(','))).items.forEach((d) => D.set(d.id, d));
+/** Fetch the catalogue entry of every design a configuration uses. `fresh` asks again for the known ones too. */
+export async function hydrate(config, fresh) {
+  const ids = [...new Set(allLayers(config).filter((l) => l.kind === 'design' && (fresh || !D.has(l.ref))).map((l) => l.ref))], parts = [];
+  while (ids.length) parts.push(ids.splice(0, 50));
+  await Promise.all(parts.map(async (p) => { const { items } = await get('/designs?limit=60&ids=' + p.join(','), fresh ? { cache: 'no-cache' } : undefined); if (fresh) p.forEach((id) => D.delete(id)); items.forEach((d) => D.set(d.id, d)); }));
 }
 
 /** Largest width a layer may have in an area: a little over the area itself, so art can bleed to its edge. */
-export const maxW = (area, ar) => { const a = areaOf(area), k = a.group === 'body' ? 1.05 : 1.3; return Math.max(0.5, Math.min(a.w * k, (a.h * k) / ar)); };
+export const maxW = (area, ar) => { const a = areaOf(area), k = a.group === 'body' ? 1.05 : 1.3; return Math.max(a.min, Math.min(a.w * k, (a.h * k) / ar)); };
+/** A width the server accepts in this area. */
+export const fitW = (area, ar, w) => Math.max(areaOf(area).min, Math.min(maxW(area, ar), w));
 /** Comfortable starting size and place for something `ar` tall in an area. */
 export function place(area, ar) {
   const a = areaOf(area);
-  if (a.group !== 'body') return { x: 0, y: 0, w: Math.max(0.4, Math.min(a.w * 0.8, (a.h * 0.9) / ar)), rot: 0 };
-  const w = Math.min(22, 26 / Math.max(0.3, ar));
+  if (a.group !== 'body') return { x: 0, y: 0, w: fitW(area, ar, Math.min(a.w * 0.8, (a.h * 0.9) / ar)), rot: 0 };
+  const w = fitW(area, ar, Math.min(22, 26 / Math.max(0.3, ar)));
   return { x: 0, y: Math.max(-6, (w * ar) / 2 - a.h / 2 + 2), w, rot: 0 };
 }
 export const designLayer = (d, area) => ({ kind: 'design', ref: d.id, ar: d.aspect, ...place(area, d.aspect) });

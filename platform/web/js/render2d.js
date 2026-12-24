@@ -6,7 +6,9 @@ import { FRAMES, STAGE, affineAt, normalAt, viewBasis } from '/shared/frames.js'
 import { luminance } from '/shared/pricing.js';
 
 let META;
-const meta = () => (META ??= fetch('/mockups/mockups.json').then((r) => { if (!r.ok) throw new Error('mockups ' + r.status); return r.json(); }).catch((e) => { META = null; throw e; }));
+// the pictures are cached for days under fixed names: raise this whenever render-mockups.mjs changes them
+const V = '?v=2';
+const meta = () => (META ??= fetch('/mockups/mockups.json' + V).then((r) => { if (!r.ok) throw new Error('mockups ' + r.status); return r.json(); }).catch((e) => { META = null; throw e; }));
 
 /**
  * The pictures of a fit. `views` limits what is fetched now; a picture that is painted before it was fetched
@@ -17,12 +19,12 @@ export async function loadMock(fit, views = VIEW_IDS) {
   if (!m) throw new Error('no pictures for ' + fit.model);
   const mock = {
     fit: fit.id, model: fit.model, meta: m, frames: FRAMES[fit.model], views: {}, loading: {},
-    load(view) {
-      return (this.loading[view] ??= Promise.all(['shade', 'light', 'mask'].map((k) => loadImg(`/mockups/${fit.model}-${view}-${k}.webp`).p))
+    load(view, now) {
+      return (this.loading[view] ??= Promise.all(['shade', 'light', 'mask'].map((k) => loadImg(`/mockups/${fit.model}-${view}-${k}.webp${V}`, now).p))
         .then(([shade, light, mask]) => (this.views[view] = { shade, light, mask }), (e) => { delete this.loading[view]; throw e; }));
     },
   };
-  await Promise.all(views.map((v) => mock.load(v)));
+  await Promise.all(views.map((v) => mock.load(v, true)));
   return mock;
 }
 

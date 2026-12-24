@@ -26,6 +26,7 @@ test('each area has its own number of layers and bounds', async () => {
     assert.equal(await q(n(a.max)), 200); assert.equal(await q(n(a.max + 1)), 400);
     assert.equal(await q(at(a.id, { x: a.w + 0.1 })), 400); assert.equal(await q(at(a.id, { y: -a.h - 0.1 })), 400);
     assert.equal(await q(at(a.id, { w: a.w * 1.4 })), 400);
+    assert.ok(a.min > 0); assert.equal(await q(at(a.id, { w: a.min })), 200); assert.equal(await q(at(a.id, { w: a.min - 0.01 })), 400);
   }
   assert.equal(await q({}), 400);                               // nothing to print
   assert.equal(await q(at('pocket')), 400);
@@ -54,4 +55,16 @@ test('area prices are a setting and reach the catalog', async () => {
   assert.equal((await admin('PATCH', '/api/admin/settings', { extra_side: 1, area_prices: { sleeve: -1 } })).status, 400);
   assert.equal(s.db.setting('extra_side'), 80);                 // all or nothing
   assert.equal((await admin('PATCH', '/api/admin/settings', { constructor: 1 })).status, 400);
+});
+
+test('a changed price is refused before anything is written', async () => {
+  const u = s.user(), code = 'SAVE20', used = () => s.db.get('SELECT used FROM coupons WHERE code=?', code)!.used, count = () => s.db.get('SELECT COUNT(*) n FROM orders')!.n, before = count();
+  s.db.run('INSERT INTO coupons (code,pct,max_uses) VALUES (?,20,1)', code);
+  const r = await u('POST', '/api/orders', order({ coupon: code, total: 1 }));
+  assert.equal(r.status, 409);
+  const { error, ...rest } = r.body; assert.ok(error);
+  assert.deepEqual(rest, { code: 'price_changed', subtotal: 350, discount: 70, shipping: 60, cod_fee: 15, total: 355 });
+  assert.equal(count(), before); assert.equal(used(), 0);
+  const ok = await u('POST', '/api/orders', order({ coupon: code, total: 355 })); assert.equal(ok.status, 200, ok.text); assert.equal(used(), 1);
+  assert.equal((await u('POST', '/api/orders', order({ total: 1.5 }))).status, 400);
 });

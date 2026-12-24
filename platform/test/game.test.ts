@@ -19,8 +19,8 @@ test('winning gives a 20% coupon, once per match', async () => {
   assert.equal(ok.won, true); assert.equal(ok.coupon.pct, 20); assert.equal(ok.coupon.expires_at, null);
   assert.match(ok.coupon.code, /^WIN[2-9A-Z]{11}$/);
   const g = (await u('GET', '/api/game')).body;
-  assert.deepEqual(g, { enabled: true, pct: 20, signed_in: true, attempts_left: null, coupons: [{ code: ok.coupon.code, pct: 20, expires_at: null, used: false }] });
-  assert.deepEqual((await s.guest('GET', '/api/game')).body, { enabled: true, pct: 20, signed_in: false, attempts_left: null, coupons: [] });
+  assert.deepEqual(g, { enabled: true, pct: 20, signed_in: true, attempts_left: null, coupons_left: null, coupons: [{ code: ok.coupon.code, pct: 20, expires_at: null, used: false }] });
+  assert.deepEqual((await s.guest('GET', '/api/game')).body, { enabled: true, pct: 20, signed_in: false, attempts_left: null, coupons_left: null, coupons: [] });
   assert.equal((await s.guest('POST', '/api/game/matches')).status, 401);
 });
 
@@ -53,6 +53,15 @@ test('limits: attempts per Cairo day, coupons per customer, validity, switched o
   await rules({ enabled: false });
   assert.equal((await u('POST', '/api/game/matches')).body.code, 'game_disabled');
   assert.equal((await admin('PATCH', '/api/admin/settings', { game_coupon: { pct: 95 } })).status, 400);
+  await rules({});
+});
+
+test('coupons_left counts down, expired coupons are not listed', async () => {
+  const u = s.user(), game = () => u('GET', '/api/game').then((r) => r.body);
+  await rules({ coupons_per_customer: 1, valid_days: 1 });
+  assert.equal((await game()).coupons_left, 1); assert.equal((await s.guest('GET', '/api/game')).body.coupons_left, 1);
+  await win(u); let g = await game(); assert.equal(g.coupons_left, 0); assert.equal(g.coupons.length, 1);
+  s.clock.t += 25 * 3600_000; g = await game(); assert.equal(g.coupons.length, 0); assert.equal(g.coupons_left, 0);
   await rules({});
 });
 

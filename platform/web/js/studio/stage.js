@@ -4,7 +4,7 @@
 import { calm, rtl } from '../util.js';
 import { AREAS, VIEWS, VIEW_IDS, areaOf, layersOf, viewOfArea } from '/shared/areas.js';
 import { paint, areaTransform } from '../render2d.js';
-import { maxW } from './config.js';
+import { fitW } from './config.js';
 
 const N = VIEW_IDS.length, EVERY = 3000, IDLE = 10000;
 const mod = (n) => ((n % N) + N) % N;
@@ -127,10 +127,9 @@ export function createStage(root, S, hooks) {
   }
 
   // ---------------- editing
-  const minW = () => (areaOf(S.area).group === 'body' ? 2 : 0.4);
   function setLayer(l, o) {
     const a = areaOf(S.area);
-    if (o.w) l.w = Math.max(minW(), Math.min(maxW(S.area, l.ar), o.w));
+    if (o.w) l.w = fitW(S.area, l.ar, o.w);
     if (o.rot !== undefined) { let r = ((((o.rot + 180) % 360) + 360) % 360) - 180; for (const s of [0, 90, -90, 180, -180]) if (Math.abs(r - s) < (o.snap ? 5 : 0)) r = s; l.rot = Math.round(r); }
     if (o.x !== undefined) { guide = o.snap && Math.abs(o.x) < a.w * 0.025; l.x = guide ? 0 : Math.max(-a.w / 2, Math.min(a.w / 2, o.x)); l.y = Math.max(-a.h / 2, Math.min(a.h / 2, o.y)); }
     touch(); hooks.onChange(false);
@@ -149,20 +148,25 @@ export function createStage(root, S, hooks) {
     if (e.button) return;
     const p = pt(e); fingers.set(e.pointerId, p); ov.setPointerCapture(e.pointerId); hold();
     if (fingers.size === 2 && S.edit && layer() && matrix(S.area)) { const s = span(), l = layer(); drag = { mode: 'pinch', s, w: l.w, rot: l.rot || 0 }; return; }
-    if (fingers.size > 1) return;
+    if (fingers.size > 1) {
+      // a second finger means it was never a swipe: put the picture back and wait until the first finger is up
+      if (drag?.mode === 'swipe') { if (drag.on) turn(Math.round(drag.from)); drag = { mode: 'wait', id: drag.id }; }
+      return;
+    }
     slide && turn(target, 0);
     const m = matrix(S.area), l = layer();
     if (S.edit && l && m) {
-      const k = knob(l, m); if (Math.hypot(p.x - k.x, p.y - k.y) < 24 * dpr) { const q = inv(m, p); drag = { mode: 'knob', d: Math.hypot(q.x - l.x, q.y - l.y) || 0.01, r: Math.atan2(q.y - l.y, q.x - l.x) / RAD, w: l.w, rot: l.rot || 0 }; return; }
-      if (within(l, m, p, 8)) { const q = inv(m, p); drag = { mode: 'move', dx: q.x - l.x, dy: q.y - l.y, x0: e.clientX, y0: e.clientY }; return; }
+      const k = knob(l, m); if (Math.hypot(p.x - k.x, p.y - k.y) < 24 * dpr) { const q = inv(m, p); drag = { mode: 'knob', id: e.pointerId, d: Math.hypot(q.x - l.x, q.y - l.y) || 0.01, r: Math.atan2(q.y - l.y, q.x - l.x) / RAD, w: l.w, rot: l.rot || 0 }; return; }
+      if (within(l, m, p, 8)) { const q = inv(m, p); drag = { mode: 'move', id: e.pointerId, dx: q.x - l.x, dy: q.y - l.y, x0: e.clientX, y0: e.clientY }; return; }
     }
     const h = e.pointerType === 'mouse' && hit(p);
-    if (h) { const near = S.edit; hooks.onSelect(h.area, h.i); api.edit(true); if (zoomed() && !near) { drag = { mode: 'wait' }; return; } const L = layer(), q = inv(matrix(S.area), p); drag = { mode: 'move', dx: q.x - L.x, dy: q.y - L.y, x0: e.clientX, y0: e.clientY }; return; }
-    drag = { mode: 'swipe', x0: e.clientX, y0: e.clientY, from: pos, t: e.timeStamp, x: e.clientX, v: 0 };
+    if (h) { const near = S.edit; hooks.onSelect(h.area, h.i); api.edit(true); if (zoomed() && !near) { drag = { mode: 'wait', id: e.pointerId }; return; } const L = layer(), q = inv(matrix(S.area), p); drag = { mode: 'move', id: e.pointerId, dx: q.x - L.x, dy: q.y - L.y, x0: e.clientX, y0: e.clientY }; return; }
+    drag = { mode: 'swipe', id: e.pointerId, x0: e.clientX, y0: e.clientY, from: pos, t: e.timeStamp, x: e.clientX, v: 0 };
   });
   ov.addEventListener('pointermove', (e) => {
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, pt(e));
     if (!drag) { if (e.pointerType === 'mouse') { const p = pt(e), m = S.edit && layer() && matrix(S.area), k = m && knob(layer(), m); ov.style.cursor = k && Math.hypot(p.x - k.x, p.y - k.y) < 16 * dpr ? 'nwse-resize' : hit(p) ? 'move' : 'grab'; } return; }
+    if (drag.mode !== 'pinch' && e.pointerId !== drag.id) return;
     const l = layer(), m = matrix(S.area);
     if (drag.mode === 'swipe') {
       const dx = e.clientX - drag.x0;
@@ -178,6 +182,7 @@ export function createStage(root, S, hooks) {
   });
   const up = (e) => {
     fingers.delete(e.pointerId); const d = drag; if (!d) return;
+    if (d.mode !== 'pinch' && e.pointerId !== d.id) return;
     if (d.mode === 'pinch' && fingers.size) return;   // wait for the second finger, so the symbol does not jump
     drag = null; guide = false; hold();
     if (d.mode === 'wait') return; if (d.mode !== 'swipe') { hooks.onChange(true); ask(); return; }

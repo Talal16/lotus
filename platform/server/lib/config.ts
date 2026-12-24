@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Db, Row } from '../db.ts';
 import { unitPrice } from '../../web/shared/pricing.js';
 import { AREAS, allLayers } from '../../web/shared/areas.js';
-import { bad, json } from './http.ts';
+import { bad, json, HttpError } from './http.ts';
 import { cfg } from './settings.ts';
 
 export const FONTS = ['lalezar', 'kufi', 'amiri', 'alex', 'cairo'] as const;
@@ -21,8 +21,8 @@ const Layer = z.object({
 }).refine((l) => (l.kind === 'text' ? !!l.text : !!l.ref), { message: 'layer needs text or ref' });
 type Layer = z.infer<typeof Layer>;
 /** A layer may hang over the edge of its area (it is clipped), but not sit far away from it. */
-const inArea = (a: { w: number; h: number; group: string }) => Layer.refine(
-  (l) => Math.abs(l.x) <= a.w && Math.abs(l.y) <= a.h && l.w >= (a.group === 'body' ? 1 : 0.3) && l.w <= (a.w * 4) / 3,
+const inArea = (a: { w: number; h: number; min: number }) => Layer.refine(
+  (l) => Math.abs(l.x) <= a.w && Math.abs(l.y) <= a.h && l.w >= a.min && l.w <= (a.w * 4) / 3,
   { message: 'layer outside the area' });
 const Sides = z.object(Object.fromEntries(AREAS.map((a) => [a.id, z.object({ layers: z.array(inArea(a)).max(a.max).default(() => []) }).default(() => ({ layers: [] }))])));
 export const Config = z.object({
@@ -56,7 +56,8 @@ export function checkConfig(db: Db, c: Config, userId?: number | null) {
   for (const l of layers) {
     if (l.kind !== 'image') { delete l.url; continue; }
     const u = uploads.get(l.ref!);
-    if (!u || u.status === 'rejected') throw bad('الصورة المرفوعة مش متاحة');
+    if (!u || u.status === 'rejected') throw new HttpError(400, 'الصورة المرفوعة مبقتش متاحة، شيلها أو ارفع غيرها', 'photo_gone', { ref: l.ref });
+    if (u.user_id && !userId) throw new HttpError(400, 'الصورة دي مرفوعة من حساب، سجّل دخولك الأول', 'photo_login', { ref: l.ref });
     const url = '/u/' + u.file;
     // a photo with an owner is for that owner. A guest's photo and the copy behind a share link have none: ids can be counted,
     // so the caller must also know the random file name (it comes with the upload answer and with the shared design)

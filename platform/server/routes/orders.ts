@@ -21,6 +21,7 @@ const Checkout = z.object({
     street: z.string().trim().min(2).max(120), building: z.string().trim().max(30).optional(), floor: z.string().trim().max(10).optional(),
     apartment: z.string().trim().max(10).optional(), landmark: z.string().trim().max(120).optional(),
   }),
+  total: z.number().int().optional(),                            // what the customer saw
   payment: z.enum(['cod', 'card', 'wallet']), coupon: z.string().trim().max(30).optional(), notes: z.string().trim().max(300).optional(),
 });
 
@@ -49,6 +50,8 @@ export function orderRoutes(db: Db) {
     const freeOver = cfg(db, 'free_ship_over');
     const shipFee = freeOver && sub >= freeOver ? 0 : gov.ship_fee;
     const t = orderTotals({ items: priced.map((i) => ({ unit: i.unit, qty: i.qty })), shipFee, couponPct: pct, codFee: b.payment === 'cod' ? cfg(db, 'cod_fee') : 0 });
+    // prices changed since the cart was priced: show the new total and let the customer decide
+    if (b.total !== undefined && b.total !== t.total) throw new HttpError(409, 'السعر اتغيّر، راجع الإجمالي الجديد وأكّد الطلب تاني', 'price_changed', t);
     const { building, floor, apartment, landmark, city, street } = b.customer;
     const status = b.payment === 'cod' ? 'new' : 'pending_payment';
     const { orderId, code } = db.tx(() => {
