@@ -2,6 +2,8 @@
 // The server always recomputes the price from the catalog in the database: the
 // numbers the browser shows are a preview, never trusted.
 
+import { AREAS, layersOf } from './areas.js';
+
 /** Printable area on one side of the garment, in cm. Layer positions are cm from its centre. */
 export const PRINT_AREA = { w: 30, h: 38 };
 
@@ -43,8 +45,8 @@ export function tierFor(layers) {
 
 /**
  * Unit price of one configured garment.
- * catalog: { fits: {id:{base}}, fabrics: {id:{price_add}}, printPrices: {S,M,L}, extraSide, uploadFee, designs: {id:{price_add}} }
- * config:  { fit, fabric, sides: { front: {layers}, back: {layers} } }
+ * catalog: { fits: {id:{base}}, fabrics: {id:{price_add}}, printPrices: {S,M,L}, areaPrices: {sleeve,cuff,collar}, extraSide, uploadFee, designs: {id:{price_add}} }
+ * config:  { fit, fabric, sides: { [area id]: {layers} } } — see areas.js
  * Returns { unit, lines: [{label, amount}] } — all integers, EGP.
  */
 export function unitPrice(catalog, config) {
@@ -54,19 +56,19 @@ export function unitPrice(catalog, config) {
   if (!fab) throw new Error('unknown fabric ' + config.fabric);
   const lines = [{ key: 'base', label: 'التيشيرت', amount: fit.base }];
   if (fab.price_add) lines.push({ key: 'fabric', label: 'القماش', amount: fab.price_add });
-  let printed = 0;
-  for (const side of ['front', 'back']) {
-    const layers = config.sides?.[side]?.layers || [];
+  for (const area of AREAS) {
+    const layers = layersOf(config, area.id);
     if (!layers.length) continue;
-    const tier = tierFor(layers);
-    printed++;
-    lines.push({ key: 'print_' + side, label: `طباعة ${side === 'front' ? 'الأمام' : 'الضهر'} (${tier})`, amount: catalog.printPrices[tier] });
+    if (area.group === 'body') {
+      const tier = tierFor(layers);
+      lines.push({ key: 'print_' + area.id, label: `طباعة ${area.ar} (${tier})`, amount: catalog.printPrices[tier] });
+    } else lines.push({ key: 'print_' + area.id, label: `طباعة ${area.ar}`, amount: catalog.areaPrices?.[area.group] ?? 0 });
     for (const l of layers) {
       if (l.kind === 'design' && catalog.designs[l.ref]?.price_add) lines.push({ key: 'design', label: 'تصميم مميز', amount: catalog.designs[l.ref].price_add });
       if (l.kind === 'image') lines.push({ key: 'upload', label: 'صورة مرفوعة', amount: catalog.uploadFee });
     }
   }
-  if (printed === 2) lines.push({ key: 'second_side', label: 'وش تاني', amount: catalog.extraSide });
+  if (layersOf(config, 'front').length && layersOf(config, 'back').length) lines.push({ key: 'second_side', label: 'وش تاني', amount: catalog.extraSide });
   return { unit: lines.reduce((a, l) => a + l.amount, 0), lines };
 }
 
