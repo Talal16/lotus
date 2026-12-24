@@ -81,12 +81,13 @@ async function loadArena() {
 }
 
 // ---- pause, tab switches, lost graphics
-let lost = false;
+let lost = false, settled = 0;   // settled: the timer that stops drawing behind the result card, then true
 function pauseCard() { $('pT').textContent = t(lost ? 'lost' : 'paused'); $('pN').textContent = t(lost ? 'lostN' : 'pausedN'); $('resume').disabled = lost; }
 function pause() { if (state !== 'play' || !$('paused').hidden) return; arena.pause(); input.set(false); sleep(); pauseCard(); show('paused', true); $('pT').focus(); }
 function resume() { if (lost) return; show('paused', false); unlock(); input.set(true); arena.resume(); }
-function lostGl(v) { lost = v; if (state === 'play') { pause(); pauseCard(); } else if (!v && state === 'end') arena.resume(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (state === 'end') arena.pause(); sleep(); } else if (state === 'end' && !lost) arena.resume(); });
+function lostGl(v) { lost = v; if (state === 'play') { pause(); pauseCard(); } else if (!v) redraw(); }
+function redraw() { if (state === 'end' && settled !== true && !lost) arena.resume(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (state === 'end') arena.pause(); sleep(); } else redraw(); });
 function toLobby() { state = 'lobby'; arena?.pause(); input?.set(false); for (const id of ['gl', 'hud', 'end', 'paused']) show(id, false); show('lobby', true); show('head', true); document.body.classList.remove('playing'); }
 function mute() { $('muteB').setAttribute('aria-pressed', !toggleMute()); }
 
@@ -99,7 +100,7 @@ function end({ rank, kills, secs, by }) {
   if (!match) say(!win ? '' : mode === 'guest' ? 'prizeGuest' : 'prizeFun');
   else { const p = coupon.finish(match, rank, (info?.coupons || []).map((c) => c.code)); if (p) claimInto(prize, p); else say(rank <= 3 ? 'near' : ''); }
   match = null;
-  setTimeout(() => { if (state === 'end') arena.pause(); }, 2500);   // let the confetti land, then stop drawing behind the card
+  clearTimeout(settled); settled = setTimeout(() => { settled = true; if (state === 'end') arena.pause(); }, 2500);   // let the confetti land, then stop drawing behind the card
 }
 const prize = (...n) => $('prize').replaceChildren(...n);
 /** Shows the answer for a win in `put`: the coupon, the reason there is none, or a way to try again. */
@@ -107,7 +108,7 @@ async function claimInto(put, promise) {
   const p = (s) => el('p', { className: 'note', textContent: s }); put(p(t('getting')));
   try {
     const r = await promise; if (!r) return put();
-    put(r.coupon ? couponCard(r.coupon) : p((!EN && typeof r.message === 'string' && r.message) || t(/limit/.test(r.reason || '') ? 'limit' : 'prizeNo'))); if (state === 'lobby') loadInfo();
+    put(r.coupon ? couponCard(r.coupon) : p((!EN && typeof r.message === 'string' && r.message) || t(/limit/.test(r.reason || '') ? 'limit' : 'prizeNo'))); loadInfo();   // the win may have used up the limit, and "again" decides from this
   } catch (e) {
     if (e.gone) return put(p(msgOf(e, 'prizeNo')));
     const again = act('retry', () => claimInto(put, coupon.claim()));
