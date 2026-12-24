@@ -8,7 +8,7 @@ export const FITS=[
  {k:'polo',n:'بولو',t:'بولو',d:'ياقة وزراير، قماش بيكيه',p:150,cy:1.26,by:1.22,w:.26},
  {k:'hoodie',n:'هودي',t:'هودي',d:'قطن مِلتون تقيل، كابيشون وجيب كنغر',p:400,cy:1.29,by:1.24,w:.30}];
 export const COLS=[['أسود','#141414'],['أبيض','#f4f3ef'],['كحلي','#1c2a48'],['بيج','#e3d5bd'],['نبيتي','#6b1f2a'],['زيتي','#4a5a2c'],['رمادي ملّاني','#9a9ea4'],['سكاي','#a9cbe8']];
-// presets; the ones with lvl unlock as the designer levels up in the studio
+// presets
 export const DES=[
  {t:'مش فاضي',sub:'NOT AVAILABLE',k:'stack',c:'#f2f2f2',c2:'#c6ff00'},
  {t:'القاهرة',sub:'CAIRO · EST 969',k:'badge',c:'#e8b04a',c2:'#e8b04a'},
@@ -19,9 +19,9 @@ export const DES=[
  {t:'GAME ON',sub:'يلا بينا',k:'stack',c:'#9b7bff',c2:'#c6ff00'},
  {t:'بحري',sub:'ALEXANDRIA',k:'badge',c:'#6ec6ee',c2:'#6ec6ee'},
  {t:'فرعون',sub:'PHARAOH MODE',k:'sunset',c:'#e8c14a',c2:'#d23a3a'},
- {t:'الساحة',sub:'COLOR ARENA',k:'badge',c:'#ff5fa2',c2:'#5fe0ff',lvl:2},
- {t:'أسطورة',sub:'LEGEND MODE',k:'sunset',c:'#f2f2f2',c2:'#9b7bff',lvl:3},
- {t:'نمبر وان',sub:'#1 T-BOX DESIGNER',k:'stack',c:'#c6ff00',c2:'#f2f2f2',lvl:4}];
+ {t:'الساحة',sub:'COLOR ARENA',k:'badge',c:'#ff5fa2',c2:'#5fe0ff'},
+ {t:'أسطورة',sub:'LEGEND MODE',k:'sunset',c:'#f2f2f2',c2:'#9b7bff'},
+ {t:'نمبر وان',sub:'#1 T-BOX DESIGNER',k:'stack',c:'#c6ff00',c2:'#f2f2f2'}];
 export const PRESETS=DES.length;
 export const SIL={regular:'M12 6l6-3q6 4 12 0l6 3 8 6-4 7-5-3v20H11V16l-5 3-4-7z',oversize:'M10 6l7-3q7 4 14 0l7 3 9 9-4 7-6-3v21H11V19l-6 3-4-7z',slim:'M13 6l6-3q5 4 10 0l6 3 7 6-4 6-4-3v20H14V15l-4 3-4-6z',crop:'M12 6l6-3q6 4 12 0l6 3 8 6-4 7-5-3v11H11V16l-5 3-4-7z',longsleeve:'M12 6l6-3q6 4 12 0l6 3 5 9 3 17h-5l-4-15v20H12V20L8 35H3l3-17z',polo:'M12 6l7-3 5 5 5-5 7 3 8 6-4 7-5-3v20H11V16l-5 3-4-7zM24 8v8',hoodie:'M12 8l6-2q0-6 6-6t6 6l6 2 5 9 3 17h-5l-4-15v20H12V20L8 35H3l3-17zM17 26h14l2 7H15z'};
 

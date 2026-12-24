@@ -33,13 +33,12 @@
  [data-brand=tbox] .bword i{font:700 15px/1.2 'Aref Ruqaa','IBM Plex Sans Arabic',serif;font-style:normal;color:var(--acc);direction:rtl;margin-top:2px}
  [data-page=game][data-brand=tbox] .bword b{color:#f3e2b0}[data-page=game][data-brand=tbox] .bword i{color:#d4af5a}
  @media(max-width:640px){.brandsw .bl{display:none}[data-brand=tbox] header .bword b{font-size:19px}[data-brand=tbox] header .bmark{width:26px;height:26px}}
- [data-brand=tbox] .btn.acc,[data-brand=tbox] .btn.hot,[data-brand=tbox] .cta-top,[data-brand=tbox] .team.play,[data-brand=tbox] .dice,[data-brand=tbox] .go,[data-brand=tbox] .lvl{background:var(--goldg)!important;color:#141210!important;border-color:transparent!important}
+ [data-brand=tbox] .btn.acc,[data-brand=tbox] .btn.hot,[data-brand=tbox] .cta-top,[data-brand=tbox] .team.play,[data-brand=tbox] .dice,[data-brand=tbox] .go{background:var(--goldg,linear-gradient(135deg,#ecd389,#c79e42 52%,#a07a2a))!important;color:#141210!important;border-color:transparent!important}
  [data-brand=tbox] .dice{box-shadow:0 4px 14px #9b742755!important}
  [data-brand=tbox] .chip[aria-pressed=true],[data-brand=tbox] .seg button[aria-pressed=true]{background:#141210;color:#f3ece1;border-color:#141210}
  [data-brand=tbox] .tile[aria-pressed=true]{box-shadow:0 0 0 3px #c79e42}
- [data-brand=tbox] .gbar,[data-brand=tbox] .hero,[data-brand=tbox] .sec.big[style]{background:linear-gradient(110deg,light-dark(#fbf3e2,#1d1912),light-dark(#f1e3c4,#231d13))!important;box-shadow:inset 0 0 0 1px light-dark(#e2cf9f,#3a3020)!important}
- [data-brand=tbox] .xp .bar i,[data-brand=tbox] .row.win .track i{background:var(--goldg)!important}
- [data-brand=tbox] #scoreArc{stroke:#b8902f}[data-brand=tbox] .xpop{color:#a07a2a}
+ [data-brand=tbox] .hero,[data-brand=tbox] .sec.big[style]{background:linear-gradient(110deg,light-dark(#fbf3e2,#1d1912),light-dark(#f1e3c4,#231d13))!important;box-shadow:inset 0 0 0 1px light-dark(#e2cf9f,#3a3020)!important}
+ [data-brand=tbox] .row.win .track i{background:var(--goldg)!important}
  [data-brand=tbox] .card.fav{box-shadow:0 0 0 3px #c79e42,0 10px 30px #9b742733!important}[data-brand=tbox] .card.fav .favb{background:#141210!important;color:#f3d98f!important}
  [data-brand=tbox] .drail button[aria-pressed=true]{box-shadow:0 0 0 3px #d4af5a}
  [data-brand=tbox] .brandsw{background:#141210;color:#e8cc7f;border-color:#141210}

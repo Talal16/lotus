@@ -70,9 +70,6 @@ label.t{display:block;font-size:12px;color:#b9b1a3;margin:12px 0 6px;font-weight
 input[type=text]{width:100%;font:inherit;font-weight:700;color:#fff;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
 .row{display:flex;gap:8px}
 .row>*{flex:1}
-.seg{display:flex;background:rgba(255,255,255,.07);border-radius:12px;padding:3px}
-.seg button{flex:1;border:0;background:none;border-radius:9px;padding:7px;font-weight:700;color:#cfc7ba}
-.seg button[aria-pressed=true]{background:#f4f3ef;color:#111}
 .go{width:100%;margin-top:16px;border:0;border-radius:14px;padding:14px;font-family:Alexandria;font-weight:800;font-size:19px;background:linear-gradient(90deg,#f0b54a,#e0602d);color:#1b120a;box-shadow:0 6px 24px #e0602d55}
 .ghost{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:11px;background:none;font-weight:700;text-decoration:none;display:block;text-align:center;color:#fff}
 .help{font-size:12px;color:#a9a194;margin-top:12px;line-height:1.7}
@@ -81,7 +78,6 @@ input[type=text]{width:100%;font:inherit;font-weight:700;color:#fff;background:r
 .stats b{display:block;font-size:20px;color:#fff;font-family:Alexandria}
 .big{font-family:Alexandria;font-weight:900;font-size:56px;line-height:1;margin:6px 0}
 .coupon{margin-top:12px;border:2px dashed var(--acc);border-radius:14px;padding:10px;text-align:center}
-.coupon b{font-family:Alexandria;font-size:22px;letter-spacing:.1em;color:var(--acc)}
 .tag{display:inline-block;font-size:11px;background:rgba(255,255,255,.1);border-radius:999px;padding:2px 8px;color:#cfc7ba}
 @media (max-width:640px){
  .screen{align-items:flex-end;padding:12px}
@@ -124,10 +120,8 @@ input[type=text]{width:100%;font:inherit;font-weight:700;color:#fff;background:r
   <label class="t" id="colL">لون تيشيرتك (ده كمان لون الرش بتاعك)</label>
   <div class="sw" id="colors"></div>
   <div class="row"><div><label class="t" for="nm">اسمك</label><input type="text" id="nm" maxlength="12" value="نون"></div><div><label class="t" for="tx">مكتوب على ضهرك</label><input type="text" id="tx" maxlength="12" value="مش فاضي"></div></div>
-  <label class="t">الصعوبة</label>
-  <div class="seg" id="diff"><button data-d="easy" aria-pressed="true">سهل</button><button data-d="normal" aria-pressed="false">عادي</button><button data-d="hard" aria-pressed="false">صعب</button></div>
   <button class="go" id="play">يلا نلعب</button>
-  <div class="stats"><div><b id="sThreads">٠</b>خيوط 🧵</div><div><b id="sWins">٠</b>مرات كسبت</div><div><b id="sBest">—</b>أحسن مركز</div></div>
+  <div class="stats"><div><b id="sWins">٠</b>مرات كسبت</div><div><b id="sBest">—</b>أحسن مركز</div></div>
   <p class="help" id="help"></p>
  </div>
 </section>
@@ -138,8 +132,8 @@ input[type=text]{width:100%;font:inherit;font-weight:700;color:#fff;background:r
   <div class="tag" id="eTag"></div>
   <div class="big" id="eRank"></div>
   <h1 id="eTitle" style="font-size:26px"></h1>
-  <div class="stats"><div><b id="eKills"></b>لوّنتهم</div><div><b id="eTime"></b>عِشت</div><div><b id="eThreads"></b>خيوط كسبتها</div></div>
-  <div class="coupon" id="eCoupon" hidden><div style="font-size:12px;color:#cfc7ba">كوبون خصم ١٠٪ على التيشيرت اللي كسبت بيه (تجريبي)</div><b id="eCode"></b></div>
+  <div class="stats"><div><b id="eKills"></b>لوّنتهم</div><div><b id="eTime"></b>عِشت</div></div>
+  <div class="coupon" id="eCoupon" hidden>ده ديمو. كوبون خصم المركز الأول بيتكسب من اللعبة على موقع تي بوكس الحقيقي.</div>
   <button class="go" id="again">العب تاني</button>
   <a class="ghost" id="printIt" href="index.html">اطبع التيشيرت ده بجد</a>
  </div>
@@ -333,13 +327,13 @@ function sfx(kind,vol=1){if(muted||vol<.03)return;try{AC??=new AudioContext();co
  o.type=S[0];o.frequency.setValueAtTime(S[1],t);o.frequency.exponentialRampToValueAtTime(S[2],t+S[3]);g.gain.setValueAtTime(S[4]*vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+S[3]+.02);o.start(t);o.stop(t+S[3]+.03)}catch{}}
 
 // ───────────────────────── game state
-let state='lobby',time=0,fighters=[],player=null,projs=[],crates=[],zone=null,feedN=0,diff='easy',endShown=false,matchStart=0;
+let state='lobby',time=0,fighters=[],player=null,projs=[],crates=[],zone=null,feedN=0,endShown=false,matchStart=0;
 // botVsBot slows bots eliminating each other, so the player meets more of them
-const DIFF={easy:{err:[.13,.2],react:.7,rate:1.5,dmgTaken:.7,botVsBot:.45,bots:15},normal:{err:[.08,.13],react:.45,rate:1.15,dmgTaken:.9,botVsBot:.6,bots:15},hard:{err:[.04,.08],react:.25,rate:1,dmgTaken:1,botVsBot:.75,bots:15}};
+const EASY={err:[.13,.2],react:.7,rate:1.5,dmgTaken:.7,botVsBot:.45,bots:15};
 const PHASES=[{wait:28,shrink:16,r:86,dps:3},{wait:22,shrink:14,r:56,dps:5},{wait:18,shrink:12,r:32,dps:8},{wait:14,shrink:10,r:15,dps:12},{wait:10,shrink:10,r:3,dps:18}];
 let my={color:PALETTE[0][0],name:'نون',text:'مش فاضي'};
 try{Object.assign(my,JSON.parse(localStorage.getItem('lotus-arena-me')||'{}'))}catch{}
-const stats=JSON.parse(localStorage.getItem('lotus-arena-stats')||'{"threads":0,"wins":0,"best":null}');
+const stats=JSON.parse(localStorage.getItem('lotus-arena-stats')||'{"wins":0,"best":null}');
 
 function freeSpot(r=1.2,within=MAP-8,cx=0,cz=0){for(let k=0;k<200;k++){const a=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*within,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(free(x,z,r))return new THREE.Vector3(x,0,z)}return new THREE.Vector3(0,0,-14)}
 
@@ -353,11 +347,10 @@ function makeCrates(){for(const c of crates){scene.remove(c.m)}crates=[];
 
 function newMatch(){
  for(const f of fighters)f.remove();fighters=[];projs=[];feedN=0;$('feed').innerHTML='';endShown=false;
- const D=DIFF[diff];
  player=new Fighter({name:my.name||'إنت',g:'f',color:my.color,text:my.text||(window.BRAND||{}).name||'T-BOX',bot:false,design:myDesign()});fighters.push(player);
  const p0=freeSpot(1.5,70);player.pos.set(p0.x,48,p0.z);player.vy=-7.5;camYaw=Math.atan2(-p0.x,-p0.z);camPitch=.45;
  const names=[...NAMES].sort(()=>Math.random()-.5),cols=BOTC.filter(c=>c!==my.color).sort(()=>Math.random()-.5);
- for(let i=0;i<D.bots;i++){const [n,g]=names[i];const b=new Fighter({name:n,g,color:cols[i],text:n,bot:true,preset:Math.random()<.45?Math.floor(Math.random()*9):-1});const s=freeSpot(1.5);b.pos.set(s.x,rnd(38,52),s.z);b.vy=rnd(-8,-7);b.ai.err=rnd(...D.err);b.yaw=Math.random()*7;fighters.push(b)}
+ for(let i=0;i<EASY.bots;i++){const [n,g]=names[i];const b=new Fighter({name:n,g,color:cols[i],text:n,bot:true,preset:Math.random()<.45?Math.floor(Math.random()*9):-1});const s=freeSpot(1.5);b.pos.set(s.x,rnd(38,52),s.z);b.vy=rnd(-8,-7);b.ai.err=rnd(...EASY.err);b.yaw=Math.random()*7;fighters.push(b)}
  makeCrates();
  zone={phase:0,t:0,c:new THREE.Vector2(0,0),r:150,from:{c:new THREE.Vector2(0,0),r:150},to:null};zone.to=nextCircle(zone.from,PHASES[0].r);
  time=0;matchStart=performance.now();state='play';
@@ -369,11 +362,11 @@ function nextCircle(from,r){for(let k=0;k<50;k++){const a=Math.random()*Math.PI*
 
 // ───────────────────────── combat
 const FWD=a=>new THREE.Vector3(Math.sin(a),0,Math.cos(a));
-function fire(f,yaw){const w=f.weapon;f.cd=w.rate*(f.bot?DIFF[diff].rate:1);
+function fire(f,yaw){const w=f.weapon;f.cd=w.rate*(f.bot?EASY.rate:1);
  for(let k=0;k<w.pellets;k++){const a=yaw+(Math.random()-.5)*2*w.spread;const d=FWD(a);
   projs.push({p:f.pos.clone().addScaledVector(d,.75).setY(f.pos.y+1.32),v:d.multiplyScalar(w.speed),life:w.range/w.speed,owner:f,w,col:new THREE.Color(f.color)})}
  const dist=player&&f!==player?f.pos.distanceTo(player.pos):0;sfx('shoot',f===player?1:clamp(1-dist/30,0,.5))}
-function hurt(t,amt,src){if(!t.alive||t.air)return;let a=amt*(t===player?DIFF[diff].dmgTaken:(src&&src.bot?DIFF[diff].botVsBot:1));if(t.sh>0){const s=Math.min(t.sh,a);t.sh-=s;a-=s}
+function hurt(t,amt,src){if(!t.alive||t.air)return;let a=amt*(t===player?EASY.dmgTaken:(src&&src.bot?EASY.botVsBot:1));if(t.sh>0){const s=Math.min(t.sh,a);t.sh-=s;a-=s}
  t.hp-=a;t.lastHit=time;t.flash=.12;if(src){t.lastBy=src;t.cover.set(src.color)}
  if(t===player){$('hurt').style.setProperty('--hurtc',src?src.color:'#8d939a');$('hurt').style.opacity=.85;setTimeout(()=>$('hurt').style.opacity=0,140);if(src)sfx('hurt',.8)}
  if(src===player){const x=$('xh');x.classList.add('hit');setTimeout(()=>x.classList.remove('hit'),90);sfx('hit')}
@@ -409,7 +402,7 @@ function pickup(f){for(const c of crates){if(c.taken)continue;if(Math.abs(c.p.x-
 function botWants(f,c){if(c.t==='shield')return f.sh<60;if(c.t==='water')return f.hp<75;return f.weapon===WEAPONS.blaster||(c.t==='brush'&&f.weapon!==WEAPONS.brush&&Math.random()<.3)}
 
 // ───────────────────────── bots
-function botUpdate(b,dt){const A=b.ai,D=DIFF[diff];A.think-=dt;
+function botUpdate(b,dt){const A=b.ai,D=EASY;A.think-=dt;
  if(b.air){if(!A.goal)A.goal=freeSpot(1.5,zone.to.r*.9,zone.to.c.x,zone.to.c.y);const d=V3.set(A.goal.x-b.pos.x,0,A.goal.z-b.pos.z);if(d.length()>1)d.normalize();else d.set(0,0,0);moveFighter(b,d,dt);return}
  if(A.think<=0){A.think=rnd(.22,.4);
   let best=null,bd=40;for(const e of fighters){if(e===b||!e.alive||e.air)continue;const d=b.pos.distanceTo(e.pos);if(d<bd){bd=d;best=e}}
@@ -447,14 +440,14 @@ function step(dt){time+=dt;
   const dir=f.multiplyScalar(my_).add(r.multiplyScalar(mx));const mag=Math.min(1,dir.length());if(mag>0)dir.normalize().multiplyScalar(mag);
   moveFighter(player,dir,dt,keys.ShiftLeft||keys.ShiftRight||Math.hypot(joy.x,joy.y)>.92);
   player.yaw=camYaw;
-  lockT=player.air?null:aimAssist(player,camYaw,(TOUCH?.3:.09)*(diff==='hard'?.6:1));$('xh').classList.toggle('lock',!!lockT);
+  lockT=player.air?null:aimAssist(player,camYaw,(TOUCH?.3:.09));$('xh').classList.toggle('lock',!!lockT);
   shotYaw=lockT?leadYaw(player,lockT):camYaw;
-  const auto=TOUCH&&lockT&&diff==='easy';
+  const auto=TOUCH&&lockT;
   if(!player.air&&player.cd<=0&&(mouseDown||keys.Space||fireHeld||auto))fire(player,shotYaw);
   pickup(player)}
  for(const f of fighters){if(!f.alive)continue;f.cd-=dt;f.flash-=dt;
   if(f.bot)botUpdate(f,dt);
-  if(!f.air&&outside(f)){hurt(f,PHASES[Math.min(zone.phase,PHASES.length-1)].dps*dt*(f===player?1/DIFF[diff].dmgTaken:1),null)}
+  if(!f.air&&outside(f)){hurt(f,PHASES[Math.min(zone.phase,PHASES.length-1)].dps*dt*(f===player?1/EASY.dmgTaken:1),null)}
   else if(!f.air&&time-f.lastHit>5&&f.hp<100)f.hp=Math.min(100,f.hp+6*dt)}
  // projectiles (sub-stepped)
  for(let i=projs.length-1;i>=0;i--){const q=projs[i];let dead=false;const n=Math.max(1,Math.ceil(q.v.length()*dt/.45)),sd=dt/n;
@@ -516,10 +509,10 @@ function hud(){
 // ───────────────────────── end
 function endMatch(win){if(endShown)return;endShown=true;
  const alive=fighters.filter(f=>f.alive).length;const rank=win?1:alive+1;const secs=Math.round(time);
- const threads=10+player.kills*15+(rank<=3?30:0)+(win?100:0);stats.threads+=threads;if(win)stats.wins++;stats.best=stats.best?Math.min(stats.best,rank):rank;localStorage.setItem('lotus-arena-stats',JSON.stringify(stats));
+ if(win)stats.wins++;stats.best=stats.best?Math.min(stats.best,rank):rank;localStorage.setItem('lotus-arena-stats',JSON.stringify(stats));
  $('eTag').textContent=win?'🏆 كسبت':'اتلوّنت';$('eRank').textContent='#'+AR(rank);$('eTitle').textContent=win?'إنت آخر واحد لسه بلونه!':rank<=3?'قربت أوي! من التلاتة الأوائل':(player.lastBy?`${player.lastBy.name} ${player.lastBy.verb}ك`:'الغيمة بهّتتك');
- $('eKills').textContent=AR(player.kills);$('eTime').innerHTML=`<bdi dir="ltr">${AR(Math.floor(secs/60))}:${String(secs%60).padStart(2,'0').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d])}</bdi>`;$('eThreads').textContent='+'+AR(threads);
- $('eCoupon').hidden=rank>3;if(rank<=3)$('eCode').textContent='ARENA-'+Math.random().toString(36).slice(2,6).toUpperCase();
+ $('eKills').textContent=AR(player.kills);$('eTime').innerHTML=`<bdi dir="ltr">${AR(Math.floor(secs/60))}:${String(secs%60).padStart(2,'0').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d])}</bdi>`;
+ $('eCoupon').hidden=!win;
  {const d=myDesign();$('printIt').href=d?`index.html?d=${d.id}#studio`:'index.html#studio';$('printIt').textContent=d?'اطبع تيشيرتك ده بجد':'صمّم تيشيرتك واطبعه بجد'}
  state='end';if(document.pointerLockElement)document.exitPointerLock();$('lockHint').style.display='none';$('end').hidden=false;$('hud').hidden=true;mouseDown=false;fireHeld=false;
  if(win){burst(player.pos.clone().setY(2),BOTC,140,11,1.3);message('')}}
@@ -536,10 +529,9 @@ function paintDrail(){const a=Art.designs.list(),el=$('drail');
 paintDrail();
 const CS=$('colors');for(const [c,n] of PALETTE){const b=document.createElement('button');b.style.background=c;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',c===my.color);b.onclick=()=>{my.color=c;for(const x of CS.children)x.setAttribute('aria-pressed',x===b);rebuildHero()};CS.append(b)}
 $('nm').value=my.name;$('tx').value=my.text;$('tx').addEventListener('input',()=>{my.text=$('tx').value.trim();clearTimeout(rebuildHero.t);rebuildHero.t=setTimeout(rebuildHero,250)});$('nm').addEventListener('input',()=>my.name=$('nm').value.trim());
-for(const b of $('diff').children)b.onclick=()=>{diff=b.dataset.d;for(const x of $('diff').children)x.setAttribute('aria-pressed',x===b)};
-$('help').innerHTML=TOUCH?'<b>التحكم:</b> الدراع الشمال للحركة · اسحب بإيدك اليمين عشان تبص · زرار «رُش» (في السهل بيرش لوحده لما حد يبقى قدامك)':'<b>التحكم:</b> WASD للحركة · الماوس للتصويب · كليك أو Space للرش · Shift للجري · Q/E للّف · M للصوت';
-const refreshStats=()=>{$('sThreads').textContent=AR(stats.threads);$('sWins').textContent=AR(stats.wins);$('sBest').textContent=stats.best?'#'+AR(stats.best):'—'};refreshStats();
-$('play').onclick=()=>{track('PlayGame',{content_id:my.design||'arena'});localStorage.setItem('lotus-arena-me',JSON.stringify(my));if(myDesign())localStorage.setItem('lotus-played-design','1');lobbyHero.g.visible=false;AC??=(()=>{try{return new AudioContext()}catch{return null}})();newMatch()};
+$('help').innerHTML=TOUCH?'<b>التحكم:</b> الدراع الشمال للحركة · اسحب بإيدك اليمين عشان تبص · زرار «رُش» (بيرش لوحده لما حد يبقى قدامك)':'<b>التحكم:</b> WASD للحركة · الماوس للتصويب · كليك أو Space للرش · Shift للجري · Q/E للّف · M للصوت';
+const refreshStats=()=>{$('sWins').textContent=AR(stats.wins);$('sBest').textContent=stats.best?'#'+AR(stats.best):'—'};refreshStats();
+$('play').onclick=()=>{track('PlayGame',{content_id:my.design||'arena'});localStorage.setItem('lotus-arena-me',JSON.stringify(my));lobbyHero.g.visible=false;AC??=(()=>{try{return new AudioContext()}catch{return null}})();newMatch()};
 $('again').onclick=()=>{newMatch()};
 
 // ───────────────────────── loop
