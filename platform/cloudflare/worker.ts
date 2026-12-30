@@ -9,6 +9,7 @@ import { coreApp } from '../server/core.ts';
 import { errorHandler } from '../server/lib/http.ts';
 import { cleanup } from '../server/lib/cleanup.ts';
 import { bootstrapAccounts } from '../server/lib/password.ts';
+import { demoOrders } from '../server/seed/demo.ts';
 import { fill } from '../server/seed/catalog.ts';
 import type { Photos } from '../server/lib/photos.ts';
 import schema from '../server/schema.sql';
@@ -64,6 +65,7 @@ export class Shop extends DurableObject {
       migrate(db, () => schema);
       if (!db.get('SELECT COUNT(*) n FROM designs')!.n) fill(db, designs as any, categories as any);
       await bootstrapAccounts(db);
+      demoOrders(db);
       this.#tidy = () => cleanup(db, photos);
       const app = coreApp(db, { photos, csp: () => csp });
       app.use((_req, res) => void res.status(404).end());
@@ -82,9 +84,11 @@ export class Shop extends DurableObject {
 }
 
 export default {
-  async fetch(req: Request, env: { SHOP: DurableObjectNamespace<Shop> }) {
+  async fetch(req: Request, env: { SHOP: DurableObjectNamespace<Shop>; ASSETS: Fetcher }) {
     const url = new URL(req.url), local = ['127.0.0.1', 'localhost'].includes(url.hostname);
     if (url.protocol === 'http:' && !local) { url.protocol = 'https:'; return Response.redirect(url.href, 301); }
+    // the pages come here first only for the redirect above: over http the sign-in cookie would be refused
+    if (url.pathname === '/' || url.pathname === '/game/') return env.ASSETS.fetch(req);
     if (!/^\/(api|s|u)\//.test(url.pathname)) return new Response('Not found', { status: 404 });
     const h = new Headers(req.headers);
     // only what Cloudflare saw counts as the address: the visitor can write X-Forwarded-For too

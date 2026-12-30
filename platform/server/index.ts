@@ -1,6 +1,7 @@
 import { openDb } from './db.ts';
 import { createApp, UPLOADS } from './app.ts';
 import { seed } from './seed/seed.ts';
+import { demoOrders } from './seed/demo.ts';
 import { cleanup } from './lib/cleanup.ts';
 import { diskPhotos } from './lib/photos.ts';
 import { bootstrapAccounts } from './lib/password.ts';
@@ -11,6 +12,7 @@ if (!db.get('SELECT COUNT(*) n FROM designs')!.n) {
   console.log(`first run: seeded ${r.designs} designs`);
 }
 await bootstrapAccounts(db);
+demoOrders(db);
 const photos = diskPhotos(UPLOADS), tidy = () => cleanup(db, photos).catch((e) => console.error('cleanup', e));
 tidy();
 setInterval(tidy, 60 * 60_000).unref();

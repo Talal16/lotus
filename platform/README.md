@@ -36,6 +36,7 @@ TBOX_ADMIN_PHONE=01000000001 npm run dev     # http://localhost:8080
 | `TBOX_OTP=1` | يشغّل الدخول بكود في الإنتاج. متتحطش غير لما `lib/notify.ts` يتربط بخدمة رسايل |
 | `TBOX_ADMIN_USER` / `TBOX_ADMIN_PASSWORD` | حساب الأدمن بباسورد. تغيير القيمة بيغيّر الباسورد ويخرّج الجلسات القديمة |
 | `TBOX_TEST_USER` / `TBOX_TEST_PASSWORD` | حساب عميل للتجربة (مشترك، متتحطش فيه بيانات حقيقية) |
+| `TBOX_DEMO_ORDERS=1` | طلبات وهمية لعرض الموقع. لما تتشال بتتمسح مع أول تشغيل |
 | `TBOX_TRUST_PROXY` | عدد الـ proxies اللي قدام السيرفر (افتراضي 1 في الإنتاج و0 في التطوير). لو السيرفر مفتوح على النت مباشرة خليه `0`، وإلا حدود المحاولات تتخطى بتغيير `X-Forwarded-For` |
 | `TBOX_UPLOADS_MAX_MB` | أقصى مساحة لصور العملاء (افتراضي 4096) |
 | `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_HMAC_SECRET`, `PAYMOB_CARD_INTEGRATION_ID`, `PAYMOB_WALLET_INTEGRATION_ID` | الدفع أونلاين، ومعاهم `PUBLIC_URL` لازم. من غيرهم الموقع بيشتغل بالدفع عند الاستلام بس |

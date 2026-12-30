@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { openDb, ROOT } from '../server/db.ts';
 import { diskPhotos } from '../server/lib/photos.ts';
+import { demoOrders } from '../server/seed/demo.ts';
 import { MIGRATIONS } from '../server/migrations.ts';
 import { withUniqueCode } from '../server/lib/ids.ts';
 import { cleanup } from '../server/lib/cleanup.ts';
@@ -123,4 +124,12 @@ test('resetting the catalog keeps the codes the admin entered', () => {
   seed(db, { reset: true });
   assert.equal(db.get("SELECT code FROM colors WHERE id='white'")!.code, '01'); assert.equal(db.get("SELECT code_cut FROM fits WHERE id='slim'")!.code_cut, '9');
   db.close();
+});
+
+test('demo orders: made once, and gone without the variable; real orders stay', () => {
+  const db = openDb(':memory:'), count = () => db.get('SELECT COUNT(*) n FROM orders')!.n; seed(db);
+  db.run("INSERT INTO orders (code,payment_method,name,phone,governorate,address,subtotal,discount,shipping,cod_fee,total) VALUES ('REAL','cod','x','01012345678','cairo','{}',1,0,0,0,1)");
+  demoOrders(db, true); const n = count(); assert.ok(n > 20); demoOrders(db, true); assert.equal(count(), n);
+  assert.equal(db.get("SELECT COUNT(*) n FROM order_events WHERE at>datetime('now')")!.n, 0); assert.equal(db.get('SELECT COUNT(*) n FROM order_items WHERE code IS NULL')!.n, 0);
+  demoOrders(db, false); assert.equal(count(), 1); assert.equal(db.get('SELECT COUNT(*) n FROM order_items')!.n, 0); db.close();
 });
