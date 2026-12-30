@@ -9,6 +9,9 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test --import tsx test/*.test.ts",
     "e2e": "node test/e2e.mjs",
+    "cf:build": "tsx scripts/cf-build.ts",
+    "cf:dev": "npm run cf:build && npx wrangler@4 dev -c cloudflare/wrangler.jsonc",
+    "cf:deploy": "npm run cf:build && npx wrangler@4 deploy -c cloudflare/wrangler.jsonc",
     "mockups": "node scripts/render-mockups.mjs"
   },
   "author": "",

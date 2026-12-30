@@ -3,7 +3,8 @@ import { z } from 'zod';
 import type { Db, Row } from '../db.ts';
 import { h, parse, notFound, json, rateLimit, bad, HttpError } from '../lib/http.ts';
 const parseErr = () => bad('رقم الموبايل لازم يكون مصري: 01xxxxxxxxx', 'bad_phone');
-import { normalizePhone, issueOtp, verifyOtp, startSession, endSession, showCode } from '../lib/auth.ts';
+import { normalizePhone, issueOtp, verifyOtp, startSession, endSession, showCode, otpOn, requireUser } from '../lib/auth.ts';
+import { checkPassword, hashPassword, passwordLogin, register, setPassword } from '../lib/password.ts';
 import { quote } from '../lib/config.ts';
 import { notify } from '../lib/notify.ts';
 import { cfg } from '../lib/settings.ts';
@@ -43,6 +44,7 @@ export function publicRoutes(db: Db) {
       categories: tree,
       pricing: { print_prices: cfg(db, 'print_prices'), area_prices: cfg(db, 'area_prices'), extra_side: cfg(db, 'extra_side'), upload_fee: cfg(db, 'upload_fee'), cod_fee: cfg(db, 'cod_fee'), free_ship_over: cfg(db, 'free_ship_over') },
       print_area: PRINT_AREA, print_areas: AREAS, print_tiers: PRINT_TIERS,
+      auth: { otp: otpOn() },
       payments: { cod: true, ...paymobMethods() },
       total_designs: db.get('SELECT COUNT(*) n FROM designs WHERE active=1')!.n,
     };
@@ -59,7 +61,7 @@ export function publicRoutes(db: Db) {
     const q = parse(DesignQuery, req.query);
     const where = ['d.active=1'], p: any[] = [];
     if (q.cat) { where.push('(c.slug=? OR pc.slug=?)'); p.push(q.cat, q.cat); }
-    if (q.q) { for (const w of q.q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 4)) { where.push("(d.tags LIKE ? ESCAPE '\\' OR d.title_ar LIKE ? ESCAPE '\\')"); const s = '%' + w.replace(/[%_\\]/g, '\\$&') + '%'; p.push(s, s); } }
+    if (q.q) { for (const w of q.q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 4)) { where.push("(instr(lower(d.tags), ?) OR instr(lower(d.title_ar), ?))"); p.push(w, w); } }
     if (q.on) { where.push("d.best_on IN ('any', ?)"); p.push(q.on); }
     if (q.rarity) { where.push('d.rarity=?'); p.push(q.rarity); }
     if (q.featured) where.push('d.featured=1');
@@ -105,6 +107,7 @@ export function publicRoutes(db: Db) {
   r.post('/auth/otp', otpLimit(), h(async (req) => {
     const phone = normalizePhone(parse(z.object({ phone: z.string().max(20) }), req.body).phone);
     if (!phone) throw parseErr();
+    if (!otpOn()) throw new HttpError(503, 'الدخول بالكود مش متاح دلوقتي، ادخل بالباسورد', 'otp_off');
     const code = issueOtp(db, phone);
     await notify.otp(phone, code);
     return { sent: true, phone, ...(showCode(db, req, phone) ? { dev_code: code } : {}) };
@@ -118,8 +121,29 @@ export function publicRoutes(db: Db) {
     startSession(db, res, u.id);
     return { user: db.get('SELECT id, phone, name, role FROM users WHERE id=?', u.id) };
   }));
+
+  // ---- auth (password)
+  const Password = z.string().min(8, 'الباسورد ٨ حروف على الأقل').max(200);
+  const signedIn = (res: any, id: number) => { startSession(db, res, id); return { user: db.get('SELECT id, phone, username, name, role FROM users WHERE id=?', id) }; };
+  r.post('/auth/login', rateLimit({ windowMs: 10 * 60_000, max: 30 }), h(async (req, res) => {
+    const b = parse(z.object({ login: z.string().min(1).max(60), password: z.string().min(1).max(200) }), req.body);
+    return signedIn(res, (await passwordLogin(db, b.login, b.password)).id);
+  }));
+  r.post('/auth/register', rateLimit({ windowMs: 60 * 60_000, max: 20 }), h(async (req, res) => {
+    const b = parse(z.object({ phone: z.string().max(20), name: z.string().trim().min(2).max(60), password: Password }), req.body), phone = normalizePhone(b.phone);
+    if (!phone) throw parseErr();
+    return signedIn(res, await register(db, phone, b.name, b.password));
+  }));
+  r.post('/me/password', rateLimit({ windowMs: 60 * 60_000, max: 10 }), h(async (req, res) => {
+    const me = requireUser(req), b = parse(z.object({ current: z.string().max(200), password: Password }), req.body);
+    if (me.username && [process.env.TBOX_ADMIN_USER, process.env.TBOX_TEST_USER].some((n) => n?.toLowerCase() === me.username)) throw bad('باسورد الحساب ده بيتغير من إعدادات السيرفر', 'managed');
+    const old = db.get('SELECT password_hash FROM users WHERE id=?', me.id)!.password_hash;
+    if (!old || !(await checkPassword(b.current, old))) throw bad('الباسورد الحالي غلط', 'login_wrong');
+    setPassword(db, me.id, await hashPassword(b.password));
+    return signedIn(res, me.id);
+  }));
   r.post('/auth/logout', h((req, res) => { endSession(db, req, res); return { ok: true }; }));
-  r.get('/me', h((req) => ({ user: req.user ? { id: req.user.id, phone: req.user.phone, name: req.user.name, role: req.user.role } : null })));
+  r.get('/me', h((req) => ({ user: req.user ? { id: req.user.id, phone: req.user.phone, username: req.user.username, name: req.user.name, role: req.user.role } : null })));
 
   return r;
 }

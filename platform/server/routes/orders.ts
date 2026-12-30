@@ -98,7 +98,7 @@ export function orderRoutes(db: Db) {
     if (!o || (!own && phone !== o.phone)) { if (o) wrong.hit(o.code); throw notFound('مفيش طلب بالكود ورقم الموبايل دول'); }
     return orderView(db, o);
   }));
-  r.get('/me/orders', h((req) => { const u = requireUser(req); return orderViews(db, db.all('SELECT * FROM orders WHERE user_id=? OR phone=? ORDER BY id DESC LIMIT 50', u.id, u.phone ?? '')); }));
+  r.get('/me/orders', h((req) => { const u = requireUser(req); /* orders made as a guest with the same number: only for somebody who proved it is theirs */ return orderViews(db, db.all('SELECT * FROM orders WHERE user_id=? OR phone=? ORDER BY id DESC LIMIT 50', u.id, (u.phone_verified && u.phone) || '')); }));
 
   // ---- Paymob callbacks
   r.post('/payments/paymob/webhook', h((req) => {

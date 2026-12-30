@@ -33,9 +33,26 @@ TBOX_ADMIN_PHONE=01000000001 npm run dev     # http://localhost:8080
 | `TBOX_ADMIN_PHONE` | الرقم ده بيبقى أدمن أول ما يدخل |
 | `PUBLIC_URL` | رابط الموقع الكامل: للدفع ولينكات المشاركة. على Render بيتاخد لوحده من `RENDER_EXTERNAL_URL` |
 | `TBOX_DEMO=1` | يظهر كود الدخول على الشاشة للعملاء بس (نسخة تجريبية من غير SMS). أي حد يقدر يدخل برقم أي عميل، فمتشغّلوش مع عملاء حقيقيين |
+| `TBOX_OTP=1` | يشغّل الدخول بكود في الإنتاج. متتحطش غير لما `lib/notify.ts` يتربط بخدمة رسايل |
+| `TBOX_ADMIN_USER` / `TBOX_ADMIN_PASSWORD` | حساب الأدمن بباسورد. تغيير القيمة بيغيّر الباسورد ويخرّج الجلسات القديمة |
+| `TBOX_TEST_USER` / `TBOX_TEST_PASSWORD` | حساب عميل للتجربة (مشترك، متتحطش فيه بيانات حقيقية) |
 | `TBOX_TRUST_PROXY` | عدد الـ proxies اللي قدام السيرفر (افتراضي 1 في الإنتاج و0 في التطوير). لو السيرفر مفتوح على النت مباشرة خليه `0`، وإلا حدود المحاولات تتخطى بتغيير `X-Forwarded-For` |
 | `TBOX_UPLOADS_MAX_MB` | أقصى مساحة لصور العملاء (افتراضي 4096) |
 | `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_HMAC_SECRET`, `PAYMOB_CARD_INTEGRATION_ID`, `PAYMOB_WALLET_INTEGRATION_ID` | الدفع أونلاين، ومعاهم `PUBLIC_URL` لازم. من غيرهم الموقع بيشتغل بالدفع عند الاستلام بس |
+
+## النشر على Cloudflare
+
+- **الفرونت إند**: ملفات `web/` وthree.js والخطوط والموديلات، بتتوزع من شبكة Cloudflare (Workers static assets).
+- **الباك إند**: نفس سيرفر Express (`server/core.ts`) شغال جوه Durable Object واحد (`cloudflare/worker.ts`).
+- **الداتابيز**: SQLite جوه نفس الـ Durable Object، بنفس الـ migrations. صور العملاء متخزنة فيها برضه (حد 600 ميجا).
+
+```
+npm run cf:dev       تجربة محلية (الأسرار في cloudflare/.dev.vars، مش بتترفع على git)
+npm run cf:deploy    نشر
+npx wrangler@4 secret put TBOX_ADMIN_PASSWORD -c cloudflare/wrangler.jsonc    تغيير سر
+```
+
+الدخول هناك بالموبايل والباسورد. الرقم اللي متأكدش بكود مبيعرضش غير طلبات الحساب نفسه. عميل نسي الباسورد: الأدمن بيكتبله واحد جديد من «المستخدمين».
 
 ## التصنيفات والتصاميم
 
@@ -52,10 +69,11 @@ TBOX_ADMIN_PHONE=01000000001 npm run dev     # http://localhost:8080
 
 ```
 server/        Express 5 + TypeScript (tsx) + SQLite (node:sqlite)
+  core.ts      الـ API من غير ملفات (Node وCloudflare) · app.ts بيزوّد الملفات الثابتة على Node
   schema.sql   جداول أول إصدار (migration رقم 1، ما بتتعدلش)
   migrations.ts  كل تعديل بعدها على قاعدة البيانات
   routes/      public · orders · shares · game · me · uploads · admin · print
-  lib/         auth (OTP) · config (التحقق من التصميم والتسعير) · orders · coupons · codes · settings · image · static · cleanup · paymob · svg · http
+  lib/         auth (OTP) · password · config (التحقق من التصميم والتسعير) · orders · coupons · codes · settings · image · static · cleanup · paymob · svg · http
   seed/        البيانات الأولية
 web/           واجهة الموقع من غير framework (ES modules) بالعربي RTL
   shared/      areas.js (أماكن الطباعة) · pricing.js (التسعير): نفس الملفات في المتصفح والسيرفر

@@ -165,8 +165,8 @@ export function createSlider(host, { cats, onPick, onCat, onData }) {
         await page(r, p); if (!alive || my !== syncing || !quiet) return;   // the user has moved on
         i = r.data.findIndex((x) => x?.id === d.id);
       }
-      if (i >= 0) toItem(r, i, false);
-      toRow(rows.indexOf(r), false); onScroll();
+      if (i >= 0) r.rest = toItem(r, i, false);
+      home = toRow(rows.indexOf(r), false); onScroll();         // a resize before it settles must come back here, not to the start
     },
     destroy() { alive = false; clearTimeout(timer); cancelAnimationFrame(raf); ro.disconnect(); for (const r of rows) for (const e of r.pages.values()) if (!e.done) e.ac.abort(); },
   };

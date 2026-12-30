@@ -1,15 +1,12 @@
 import { Router, raw } from 'express';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import type { Db } from '../db.ts';
 import { h, bad, notFound, rateLimit, userKey, HttpError } from '../lib/http.ts';
 import { requireUser } from '../lib/auth.ts';
 import { readImage } from '../lib/image.ts';
+import type { Photos } from '../lib/photos.ts';
 
-export function uploadRoutes(db: Db, dir: string) {
-  mkdirSync(dir, { recursive: true });
+export function uploadRoutes(db: Db, photos: Photos) {
   const r = Router();
   const quota = () => Number(process.env.TBOX_UPLOADS_MAX_MB || 4096) * 1024 * 1024;
   // guests can upload (they can order too), but much less than somebody with a verified phone
@@ -22,7 +19,7 @@ export function uploadRoutes(db: Db, dir: string) {
     if (img.width > 12000 || img.height > 12000) throw bad('الصورة كبيرة أوي');
     if (db.get('SELECT COALESCE(SUM(bytes),0) n FROM uploads WHERE shared=0')!.n + img.data.length > quota()) { console.error('uploads quota reached (TBOX_UPLOADS_MAX_MB)'); throw new HttpError(507, 'رفع الصور واقف مؤقتًا، جرّب بعدين', 'storage_full'); }
     const file = randomBytes(12).toString('hex') + '.' + img.ext;
-    await writeFile(join(dir, file), img.data);
+    await photos.save(file, img.data);
     const id = Number(db.run('INSERT INTO uploads (user_id,file,mime,bytes,width,height,keep) VALUES (?,?,?,?,?,?,0)', req.user?.id ?? null, file, img.mime, img.data.length, img.width, img.height).lastInsertRowid);
     return { id, url: '/u/' + file, width: img.width, height: img.height };
   }));

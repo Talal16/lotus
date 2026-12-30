@@ -1,13 +1,11 @@
-// Versioned schema changes. PRAGMA user_version = how many of these the database has had.
+// Versioned schema changes. The driver's version (PRAGMA user_version in Node) = how many of these the database has had.
 // Rules: append only, never edit one that shipped; each runs once, in its own transaction.
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import type { Db } from './db.ts';
+import type { Db } from './dbcore.ts';
 import { fillPlaceholderCodes } from './lib/codes.ts';
 
-export const MIGRATIONS: ((db: Db) => void)[] = [
+export const MIGRATIONS: ((db: Db, schema: () => string) => void)[] = [
   // 1: the first release. IF NOT EXISTS everywhere, so a database created before versioning passes through unchanged
-  (db) => db.exec(readFileSync(fileURLToPath(new URL('./schema.sql', import.meta.url)), 'utf8')),
+  (db, schema) => db.exec(schema()),
 
   // 2: change request 18 Dec
   (db) => {
@@ -69,15 +67,24 @@ export const MIGRATIONS: ((db: Db) => void)[] = [
     `);
     fillPlaceholderCodes(db);
   },
+
+  // 3: sign-in with a password. Everybody before this proved their phone with a code; an account made with a password has not
+  (db) => db.exec(`
+    ALTER TABLE users ADD COLUMN username TEXT;
+    ALTER TABLE users ADD COLUMN password_hash TEXT;
+    ALTER TABLE users ADD COLUMN phone_verified INTEGER NOT NULL DEFAULT 1;
+    CREATE UNIQUE INDEX users_username ON users(username) WHERE username IS NOT NULL;
+  `),
 ];
 
-export function migrate(db: Db) {
-  const version = () => Number(db.raw.prepare('PRAGMA user_version').get()!.user_version);
+/** `schema` returns the text of schema.sql (each platform reads it its own way). */
+export function migrate(db: Db, schema: () => string) {
+  const { version, setVersion } = db.driver;
   if (version() > MIGRATIONS.length) throw new Error(`the database is at version ${version()}, this code knows ${MIGRATIONS.length}: deploy the newer code`);
   while (version() < MIGRATIONS.length) db.tx(() => {
     const v = version();                                         // read again under the write lock: another process may have done it
     if (v >= MIGRATIONS.length) return;
-    MIGRATIONS[v](db);
-    db.exec(`PRAGMA user_version = ${v + 1}`);
+    MIGRATIONS[v](db, schema);
+    setVersion(v + 1);
   });
 }

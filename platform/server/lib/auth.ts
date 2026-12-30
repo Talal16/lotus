@@ -9,7 +9,7 @@ export const COOKIE = 'tbox_session';
 const DAY = 86_400_000;
 export const sha = (s: string) => createHash('sha256').update(SECRET + ':' + s).digest('hex');
 
-export type User = { id: number; phone: string | null; email: string | null; name: string | null; role: 'customer' | 'admin' | 'printer'; partner_id: number | null };
+export type User = { id: number; phone: string | null; email: string | null; name: string | null; role: 'customer' | 'admin' | 'printer'; partner_id: number | null; username: string | null; phone_verified: number };
 declare global { namespace Express { interface Request { user?: User | null } } }
 
 /** Egyptian mobile numbers: 010/011/012/015 + 8 digits. Accepts +20 / 0020 / spaces / Arabic digits. */
@@ -29,6 +29,9 @@ export function showCode(db: Db, req: Request, phone: string) {
   return dev && !req.headers['x-forwarded-for'] && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '');
 }
 
+/** Can a code reach the person at all? Set TBOX_OTP=1 when lib/notify.ts has a provider. */
+export const otpOn = () => process.env.NODE_ENV !== 'production' || process.env.TBOX_DEMO === '1' || process.env.TBOX_OTP === '1';
+
 export function issueOtp(db: Db, phone: string) {
   const now = Date.now();
   const recent = db.get<{ n: number }>('SELECT COUNT(*) n FROM otp_codes WHERE phone=? AND created_at>?', phone, now - 10 * 60_000)!.n;
@@ -45,6 +48,9 @@ export function verifyOtp(db: Db, phone: string, code: string): User {
   const ok = timingSafeEqual(Buffer.from(row.code_hash), Buffer.from(sha(phone + String(code).trim())));
   if (!ok) { db.run('UPDATE otp_codes SET attempts=attempts+1 WHERE rowid=?', row.rowid); throw new HttpError(400, 'الكود غلط', 'otp_wrong'); }
   db.run('DELETE FROM otp_codes WHERE phone=?', phone);
+  // the code proves who owns the number. If somebody else had made an account with it, their password and sessions end here
+  const typed = db.get('SELECT id FROM users WHERE phone=? AND phone_verified=0', phone);
+  if (typed) db.tx(() => { db.run('UPDATE users SET phone_verified=1, password_hash=NULL WHERE id=?', typed.id); db.run('DELETE FROM sessions WHERE user_id=?', typed.id); });
   // the owner's phone is admin even if it signed in as a customer before the variable was set
   if (isOwnerPhone(phone)) db.run("INSERT INTO users (phone,role) VALUES (?,'admin') ON CONFLICT(phone) DO UPDATE SET role='admin'", phone);
   else db.run('INSERT INTO users (phone) VALUES (?) ON CONFLICT(phone) DO NOTHING', phone);

@@ -1,3 +1,6 @@
 node_modules/
 data/
 .env
+.wrangler/
+cloudflare/build/
+.dev.vars

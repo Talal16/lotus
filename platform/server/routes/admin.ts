@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import type { Db } from '../db.ts';
 import { h, parse, bad, notFound, json } from '../lib/http.ts';
 import { requireRole, normalizePhone } from '../lib/auth.ts';
+import { hashPassword, setPassword } from '../lib/password.ts';
 import { cleanSvg } from '../lib/svg.ts';
 import { orderView, setStatus, STATUSES } from '../lib/orders.ts';
 import { allSettings, mergeSetting, saveSetting, settingSchema } from '../lib/settings.ts';
@@ -31,7 +32,7 @@ export function adminRoutes(db: Db) {
     const q = parse(z.object({ status: z.string().max(20).optional(), q: z.string().max(40).optional(), page: z.coerce.number().int().min(1).default(1) }), req.query);
     const w = ['1=1'], p: any[] = [];
     if (q.status) { w.push('status=?'); p.push(q.status); }
-    if (q.q) { w.push('(code LIKE ? OR phone LIKE ? OR name LIKE ?)'); const s = `%${q.q}%`; p.push(s, s, s); }
+    if (q.q) { w.push('(instr(lower(code), ?) OR instr(phone, ?) OR instr(lower(name), ?))'); const s = q.q.toLowerCase(); p.push(s, s, s); }
     const total = db.get(`SELECT COUNT(*) n FROM orders WHERE ${w.join(' AND ')}`, ...p)!.n;
     const rows = db.all(`SELECT o.*, (SELECT SUM(qty) FROM order_items i WHERE i.order_id=o.id) pieces FROM orders o WHERE ${w.join(' AND ')} ORDER BY id DESC LIMIT 30 OFFSET ?`, ...p, (q.page - 1) * 30);
     return { total, items: rows.map((o) => ({ id: o.id, code: o.code, status: o.status, name: o.name, phone: o.phone, governorate: o.governorate, total: o.total, payment_method: o.payment_method, payment_status: o.payment_status, pieces: o.pieces, created_at: o.created_at, partner_id: o.partner_id })) };
@@ -79,7 +80,7 @@ export function adminRoutes(db: Db) {
     const q = parse(z.object({ cat: z.coerce.number().int().optional(), q: z.string().max(40).optional(), page: z.coerce.number().int().min(1).default(1) }), req.query);
     const w = ['1=1'], p: any[] = [];
     if (q.cat) { w.push('(category_id=? OR category_id IN (SELECT id FROM categories WHERE parent_id=?))'); p.push(q.cat, q.cat); }
-    if (q.q) { w.push('(title_ar LIKE ? OR title_en LIKE ? OR tags LIKE ?)'); const s = `%${q.q}%`; p.push(s, s, s); }
+    if (q.q) { w.push('(instr(lower(title_ar), ?) OR instr(lower(title_en), ?) OR instr(lower(tags), ?))'); const s = q.q.toLowerCase(); p.push(s, s, s); }
     const total = db.get(`SELECT COUNT(*) n FROM designs WHERE ${w.join(' AND ')}`, ...p)!.n;
     const items = db.all(`SELECT id, slug, category_id, title_ar, title_en, aspect, rarity, price_add, best_on, featured, active, sales, views FROM designs WHERE ${w.join(' AND ')} ORDER BY id DESC LIMIT 40 OFFSET ?`, ...p, (q.page - 1) * 40);
     return { total, items };
@@ -180,13 +181,17 @@ export function adminRoutes(db: Db) {
   r.patch('/uploads/:id', h((req) => { const b = parse(z.object({ status: z.enum(['approved', 'rejected', 'pending']) }), req.body); /* the copies behind share links are the same file */ db.run('UPDATE uploads SET status=? WHERE file=(SELECT file FROM uploads WHERE id=?)', b.status, Number(String(req.params.id))); return { ok: true }; }));
 
   // ---- users & roles
-  r.get('/users', h((req) => db.all("SELECT id, phone, name, role, partner_id, created_at FROM users WHERE (? = '' OR phone LIKE ? OR name LIKE ?) ORDER BY id DESC LIMIT 100", String(req.query.q || ''), `%${req.query.q || ''}%`, `%${req.query.q || ''}%`)));
-  r.post('/users', h((req) => {
-    const b = parse(z.object({ phone: z.string(), role: z.enum(['customer', 'admin', 'printer']), partner_id: z.number().int().nullable().optional(), name: z.string().max(60).optional() }), req.body);
+  r.get('/users', h((req) => { const q = String(req.query.q || '').slice(0, 60).toLowerCase(); return db.all("SELECT id, phone, username, name, role, partner_id, phone_verified, created_at FROM users WHERE (? = '' OR instr(phone, ?) OR instr(username, ?) OR instr(lower(name), ?)) ORDER BY id DESC LIMIT 100", q, q, q, q); }));
+  r.post('/users', h(async (req) => {
+    const b = parse(z.object({ phone: z.string(), role: z.enum(['customer', 'admin', 'printer']), partner_id: z.number().int().nullable().optional(), name: z.string().max(60).optional(), password: z.string().min(8, 'الباسورد ٨ حروف على الأقل').max(200).optional() }), req.body);
     const phone = normalizePhone(b.phone); if (!phone) throw bad('رقم غلط');
     if (phone === req.user!.phone && b.role !== 'admin') throw bad('مينفعش تشيل صلاحية الأدمن من نفسك');
     if (b.partner_id && !db.get('SELECT id FROM print_partners WHERE id=?', b.partner_id)) throw bad('المطبعة مش موجودة');
+    // whoever made an account by typing this number is not proven to be its owner: staff rights need a password the admin chose
+    if (b.role !== 'customer' && !b.password && db.get('SELECT 1 FROM users WHERE phone=? AND phone_verified=0 AND role=\'customer\'', phone)) throw bad('الرقم ده صاحبه مأكدوش بكود. اكتبله باسورد جديد علشان تديله الصلاحية', 'password_needed');
+    const hash = b.password ? await hashPassword(b.password) : null;
     db.run('INSERT INTO users (phone,role,partner_id,name) VALUES (?,?,?,?) ON CONFLICT(phone) DO UPDATE SET role=excluded.role, partner_id=excluded.partner_id', phone, b.role, b.partner_id ?? null, b.name ?? null);
+    if (hash) setPassword(db, db.get('SELECT id FROM users WHERE phone=?', phone)!.id, hash);
     return { ok: true };
   }));
   return r;

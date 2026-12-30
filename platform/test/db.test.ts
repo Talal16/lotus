@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { openDb, ROOT } from '../server/db.ts';
+import { diskPhotos } from '../server/lib/photos.ts';
 import { MIGRATIONS } from '../server/migrations.ts';
 import { withUniqueCode } from '../server/lib/ids.ts';
 import { cleanup } from '../server/lib/cleanup.ts';
@@ -107,7 +108,7 @@ test('cleanup: expired rows, abandoned payments, photos nobody used', async () =
   db.run("INSERT INTO coupons (code,pct,max_uses,used,owner_id) VALUES ('W',20,1,1,1)");
   db.run(`INSERT INTO orders (code,status,payment_method,name,phone,governorate,address,subtotal,discount,shipping,cod_fee,total,coupon,created_at) VALUES ('O','pending_payment','card','n','x','cairo','{}',1,0,0,0,1,'W',?)`, old);
   for (const [f, keep, user, at] of [['drop', 0, null, old], ['kept', 1, null, old], ['mine', 0, 1, old], ['new', 0, null, '2999-01-01']] as any[]) { writeFileSync(join(dir, f), 'x'); db.run("INSERT INTO uploads (user_id,file,mime,bytes,keep,created_at) VALUES (?,?,'m',1,?,?)", user, f, keep, at); }
-  await cleanup(db, dir); await cleanup(db, dir);
+  const photos = diskPhotos(dir); await cleanup(db, photos); await cleanup(db, photos);
   const n = (t: string) => db.get(`SELECT COUNT(*) n FROM ${t}`)!.n;
   assert.deepEqual([n('sessions'), n('otp_codes'), n('game_matches'), n('uploads')], [1, 1, 1, 3]);
   assert.equal(db.get('SELECT status FROM orders')!.status, 'cancelled'); assert.equal(db.get('SELECT used FROM coupons')!.used, 0);

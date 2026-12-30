@@ -2,13 +2,16 @@ import { openDb } from './db.ts';
 import { createApp, UPLOADS } from './app.ts';
 import { seed } from './seed/seed.ts';
 import { cleanup } from './lib/cleanup.ts';
+import { diskPhotos } from './lib/photos.ts';
+import { bootstrapAccounts } from './lib/password.ts';
 
 const db = openDb();
 if (!db.get('SELECT COUNT(*) n FROM designs')!.n) {
   const r = seed(db);
   console.log(`first run: seeded ${r.designs} designs`);
 }
-const tidy = () => cleanup(db, UPLOADS).catch((e) => console.error('cleanup', e));
+await bootstrapAccounts(db);
+const photos = diskPhotos(UPLOADS), tidy = () => cleanup(db, photos).catch((e) => console.error('cleanup', e));
 tidy();
 setInterval(tidy, 60 * 60_000).unref();
 const port = Number(process.env.PORT || 8080);

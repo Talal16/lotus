@@ -44,7 +44,7 @@ export async function users(box, { query, reload }) {
   const role = (u) => ROLE[u.role] + (u.role === 'printer' && u.partner_id ? ` · ${partner(u.partner_id)}` : '');
   box.innerHTML = head('المستخدمين', '<button type="button" class="btn primary" id="new">ضيف أدمن أو مطبعة</button>')
     + `<form class="a-filter" role="search"><input class="in" type="search" name="q" maxlength="40" value="${esc(q)}" placeholder="موبايل أو اسم" aria-label="دوّر في المستخدمين"><button class="btn">دوّر</button></form>`
-    + table([['الموبايل', (u) => `<b dir="ltr">${esc(u.phone || '—')}</b>`], ['الاسم', (u) => esc(u.name || '—')], ['الدور', (u) => esc(role(u))], ['من إمتى', (u) => esc(when(u.created_at))],
+    + table([['الموبايل', (u) => `<b dir="ltr">${esc(u.phone || u.username || '—')}</b>`], ['الاسم', (u) => esc(u.name || '—')], ['الدور', (u) => esc(role(u))], ['من إمتى', (u) => esc(when(u.created_at))],
       ['', (u) => (u.id === store.user.id ? '<small>ده حسابك</small>' : u.phone ? `<button type="button" class="btn sm" data-ed="${u.id}">غيّر الدور</button>` : '')]], list, 'مفيش حد بالاسم أو الرقم ده')
     + (list.length === 100 ? '<p class="a-note">بيظهر آخر ١٠٠ مستخدم، دوّر بالرقم علشان توصل للباقي.</p>' : '');
   box.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); go('#/admin/users' + qs({ q: e.target.q.value.trim() })); });
@@ -52,7 +52,8 @@ export async function users(box, { query, reload }) {
   const edit = (u) => {
     const d = sheet(u ? 'غيّر الدور' : 'ضيف أدمن أو مطبعة', formHtml(field('الموبايل', `<input class="in" name="phone" type="tel" required maxlength="20" dir="ltr" value="${esc(u?.phone || '')}"${u ? ' readonly' : ''}>`)
       + field('الدور', `<select class="in" name="role">${opts(Object.entries(ROLE), u?.role || 'printer')}</select>`, 'الأدمن بيشوف كل حاجة ويقدر يغيّر الأسعار والصلاحيات')
-      + `<div id="pw">${field('المطبعة', `<select class="in" name="partner_id">${opts([['', 'اختار المطبعة'], ...cat.partners.map((p) => [p.id, p.name])], u?.partner_id)}</select>`)}</div>`));
+      + `<div id="pw">${field('المطبعة', `<select class="in" name="partner_id">${opts([['', 'اختار المطبعة'], ...cat.partners.map((p) => [p.id, p.name])], u?.partner_id)}</select>`)}</div>`
+      + field('باسورد جديد', '<input class="in" name="password" type="text" autocomplete="off" minlength="8" maxlength="200" dir="ltr">', u ? 'سيبه فاضي لو مش عايز تغيّره. تغييره بيخرّجه من كل الأجهزة' : '٨ حروف أو أكتر، هيدخل بيه مع رقم الموبايل')));
     const f = d.querySelector('form'), sync = () => { const p = f.role.value === 'printer'; d.querySelector('#pw').hidden = !p; f.partner_id.required = p; };
     f.role.addEventListener('change', sync); sync();
     onForm(f, async () => {
@@ -61,7 +62,7 @@ export async function users(box, { query, reload }) {
       const now = u || (await get('/admin/users' + qs({ q: phone }))).find((x) => x.phone === phone);
       const text = `${phone}${now?.name ? ` (${now.name})` : ''}: ${now ? `من «${ROLE[now.role]}» لـ` : 'هيبقى'} «${ROLE[to]}»${to === 'admin' ? '. هيقدر يتحكم في كل حاجة هنا.' : '.'}`;
       if (!await ask('تأكيد تغيير الدور', text, 'أيوه، غيّر', to === 'admin')) return;
-      await post('/admin/users', { phone, role: to, partner_id: to === 'printer' ? +f.partner_id.value : null });
+      await post('/admin/users', { phone, role: to, partner_id: to === 'printer' ? +f.partner_id.value : null, password: f.password.value || undefined });
       d.close(); toast('اتحفظ'); await reload();
     });
   };

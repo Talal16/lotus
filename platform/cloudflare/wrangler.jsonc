@@ -1,0 +1,14 @@
+{
+  // npm run cf:dev / npm run cf:deploy (they build first). Secrets: npx wrangler secret put NAME -c cloudflare/wrangler.jsonc
+  //   TBOX_SECRET, TBOX_ADMIN_USER, TBOX_ADMIN_PASSWORD, and to try the shop as a customer TBOX_TEST_USER, TBOX_TEST_PASSWORD
+  "name": "tbox",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "build/site", "run_worker_first": ["/api/*", "/s/*", "/u/*"] },
+  "durable_objects": { "bindings": [{ "name": "SHOP", "class_name": "Shop" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Shop"] }],
+  "vars": { "NODE_ENV": "production", "TBOX_UPLOADS_MAX_MB": "600" },   // the free plan holds 1 GB per database
+  "observability": { "enabled": true }
+}

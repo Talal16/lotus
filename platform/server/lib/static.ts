@@ -1,28 +1,11 @@
-// Compression with Node's own zlib: gzip for API answers, brotli/gzip kept in memory for text assets.
+// Static text files compressed with Node's own zlib, kept in memory.
 import type { RequestHandler } from 'express';
-import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { brotliCompress, gzip, constants } from 'node:zlib';
 
 const gz = promisify(gzip), br = promisify(brotliCompress);
-
-/** Compress what res.send / res.json sends. The handler must have set a text Content-Type. */
-export const compressSend: RequestHandler = (req, res, next) => {
-  const send = res.send.bind(res);
-  res.send = (body: any) => {
-    if (typeof body !== 'string' || !/json|text\/|svg/.test(String(res.getHeader('Content-Type') || ''))) return send(body);
-    res.vary('Accept-Encoding');
-    if (body.length < 1024 || req.method === 'HEAD' || !req.acceptsEncodings('gzip')) return send(body);
-    // ETag from the plain text, so an unchanged answer costs a 304 and no compression
-    if (!res.getHeader('ETag') && res.statusCode === 200) res.setHeader('ETag', `W/"${createHash('sha1').update(body).digest('base64url')}"`);
-    if (req.fresh) return send(body);
-    gz(body).then((z) => { res.setHeader('Content-Encoding', 'gzip'); send(z); }).catch(next);
-    return res;
-  };
-  next();
-};
 
 const TYPES: Record<string, string> = {
   '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8',
